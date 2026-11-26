@@ -40,7 +40,7 @@ export default function Header({
               Welcome back, {user?.name || "there"} 👋
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Here is your financial summary and activities for this period.
+              Track your daily spending and category allocations with ease.
             </p>
           </div>
         </div>
@@ -76,14 +76,14 @@ export default function Header({
             )}
           </button>
 
-          {/* Add Transaction Button */}
+          {/* Log Spend Button */}
           <Button
             onClick={onOpenAddModal}
             icon={Plus}
             variant="primary"
             className="shadow-sm shadow-emerald-600/30 font-semibold"
           >
-            Add Transaction
+            Log Spend
           </Button>
         </div>
       </div>

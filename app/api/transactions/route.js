@@ -116,12 +116,9 @@ export async function POST(req) {
       );
     }
 
-    if (!type || !["INCOME", "EXPENSE"].includes(type.toUpperCase())) {
-      return NextResponse.json(
-        { error: "Type must be either 'INCOME' or 'EXPENSE'." },
-        { status: 400 }
-      );
-    }
+    const spendType = type && ["INCOME", "EXPENSE"].includes(type.toUpperCase())
+      ? type.toUpperCase()
+      : "EXPENSE";
 
     if (!categoryId) {
       return NextResponse.json(
@@ -147,7 +144,7 @@ export async function POST(req) {
       data: {
         title: title.trim(),
         amount: numericAmount.toFixed(2),
-        type: type.toUpperCase(),
+        type: spendType,
         categoryId,
         date: txDate,
         paymentMethod: method,

@@ -102,10 +102,10 @@ export default function RegisterPage() {
             </div>
             <div>
               <span className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-none block">
-                SpendWise
+                SpendTrack
               </span>
               <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mt-0.5">
-                Financial Tracker
+                Personal Spend Tracker
               </span>
             </div>
           </Link>
@@ -373,7 +373,7 @@ export default function RegisterPage() {
         <div className="relative z-10 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>SpendWise 2.0 • Personal Finance Platform</span>
+            <span>SpendTrack • Personal Spend Tracker Platform</span>
           </div>
 
           <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">

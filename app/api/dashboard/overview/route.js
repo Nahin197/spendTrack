@@ -14,23 +14,16 @@ export async function GET(req) {
     const month = parseInt(searchParams.get("month") || (now.getMonth() + 1).toString(), 10);
     const year = parseInt(searchParams.get("year") || now.getFullYear().toString(), 10);
 
-    // Timezone-safe UTC month boundaries
+    // Month boundaries
     const startOfMonth = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
     const endOfMonth = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-    const sixMonthsAgoStart = new Date(Date.UTC(year, month - 6, 1, 0, 0, 0, 0));
+    const daysInMonth = new Date(year, month, 0).getDate();
 
-    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-    // Execute 8 indexed queries concurrently (reduced from 21 separate roundtrips)
     const [
       categoriesRaw,
       recentTxRaw,
-      allTimeSums,
-      monthlySums,
+      allSpendsThisMonth,
       categoryExpenses,
-      budgetsRaw,
-      savingsGoalsRaw,
-      sixMonthTx,
     ] = await Promise.all([
       // 1. Categories
       prisma.category.findMany({
@@ -40,86 +33,53 @@ export async function GET(req) {
         orderBy: { name: "asc" },
       }),
 
-      // 2. Recent Transactions (top 7)
+      // 2. Recent Spends (top 15)
       prisma.transaction.findMany({
         where: { userId: user.id },
-        take: 7,
+        take: 15,
         orderBy: { date: "desc" },
         include: {
           category: {
-            select: { id: true, name: true, icon: true, color: true },
+            select: { id: true, name: true, icon: true, color: true, allocatedAmount: true },
           },
         },
       }),
 
-      // 3. All-time sums and total count by type (single query instead of multiple)
-      prisma.transaction.groupBy({
-        by: ["type"],
-        where: { userId: user.id },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
-
-      // 4. Monthly sums by type and count (single query)
-      prisma.transaction.groupBy({
-        by: ["type"],
+      // 3. All spends in selected month for daily trend computation
+      prisma.transaction.findMany({
         where: {
           userId: user.id,
           date: { gte: startOfMonth, lte: endOfMonth },
         },
-        _sum: { amount: true },
-        _count: { _all: true },
+        select: {
+          id: true,
+          amount: true,
+          date: true,
+          categoryId: true,
+        },
       }),
 
-      // 5. Category breakdown for pie chart
+      // 4. Category breakdown
       prisma.transaction.groupBy({
         by: ["categoryId"],
         where: {
           userId: user.id,
-          type: "EXPENSE",
           date: { gte: startOfMonth, lte: endOfMonth },
         },
         _sum: { amount: true },
-      }),
-
-      // 6. Budgets for selected month/year
-      prisma.budget.findMany({
-        where: {
-          userId: user.id,
-          month,
-          year,
-        },
-        include: {
-          category: {
-            select: { id: true, name: true, icon: true, color: true },
-          },
-        },
-      }),
-
-      // 7. Savings Goals
-      prisma.savingsGoal.findMany({
-        where: { userId: user.id },
-        orderBy: { deadline: "asc" },
-      }),
-
-      // 8. Single query to fetch 6-month transaction data for rolling trend (in-memory aggregation)
-      prisma.transaction.findMany({
-        where: {
-          userId: user.id,
-          date: { gte: sixMonthsAgoStart, lte: endOfMonth },
-        },
-        select: {
-          amount: true,
-          type: true,
-          date: true,
-        },
       }),
     ]);
 
     // Format Categories Map
     const categoryMap = {};
+    let totalAllocated = 0;
+    let allocatedCount = 0;
     categoriesRaw.forEach((c) => {
       categoryMap[c.id] = c;
+      if (c.allocatedAmount && Number(c.allocatedAmount) > 0) {
+        totalAllocated += Number(c.allocatedAmount);
+        allocatedCount++;
+      }
     });
 
     // Format Recent Transactions
@@ -128,158 +88,85 @@ export async function GET(req) {
       amount: Number(t.amount),
       categoryName: t.category?.name || "Other",
       categoryColor: t.category?.color || "#94A3B8",
-      categoryIcon: t.category?.icon || "Folder",
+      categoryIcon: t.category?.icon || "Coins",
     }));
 
-    // In-Memory Summary Computation (0ms)
-    let totalIncome = 0;
-    let totalExpense = 0;
-    let totalCount = 0;
-    for (const item of allTimeSums) {
-      if (item.type === "INCOME") totalIncome = Number(item._sum.amount || 0);
-      if (item.type === "EXPENSE") totalExpense = Number(item._sum.amount || 0);
-      totalCount += item._count?._all || 0;
+    // In-memory calculations
+    const totalMonthSpend = allSpendsThisMonth.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+    const daysPassed = Math.min(daysInMonth, now.getDate());
+    const dailyAverageSpend = daysPassed > 0 ? totalMonthSpend / daysPassed : 0;
+
+    // Daily Trend
+    const dailyMap = {};
+    for (const sp of allSpendsThisMonth) {
+      const d = new Date(sp.date);
+      const dayNum = d.getDate();
+      dailyMap[dayNum] = (dailyMap[dayNum] || 0) + Number(sp.amount || 0);
     }
-    const totalBalance = totalIncome - totalExpense;
 
-    let currentMonthIncome = 0;
-    let currentMonthExpense = 0;
-    let txCount = 0;
-    for (const item of monthlySums) {
-      if (item.type === "INCOME") currentMonthIncome = Number(item._sum.amount || 0);
-      if (item.type === "EXPENSE") currentMonthExpense = Number(item._sum.amount || 0);
-      txCount += item._count?._all || 0;
+    const dailyTrend = [];
+    let cumulative = 0;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const amt = dailyMap[day] || 0;
+      cumulative += amt;
+      const dayPadded = String(day).padStart(2, "0");
+      const isFuture = day > daysPassed;
+
+      dailyTrend.push({
+        day,
+        date: `${year}-${String(month).padStart(2, "0")}-${dayPadded}`,
+        label: `Nov ${day}`,
+        shortDate: `${day} Nov`,
+        amount: isFuture ? null : amt,
+        cumulative: isFuture ? null : cumulative,
+      });
     }
-    const monthlySavings = currentMonthIncome - currentMonthExpense;
-    const savingsRate =
-      currentMonthIncome > 0
-        ? Number(((monthlySavings / currentMonthIncome) * 100).toFixed(1))
-        : 0;
 
-    const summary = {
-      totalBalance,
-      totalIncome,
-      totalExpense,
-      monthlyIncome: currentMonthIncome,
-      monthlyExpense: currentMonthExpense,
-      monthlySavings,
-      savingsRate,
-      transactionCount: txCount,
-      totalTransactions: totalCount,
-    };
+    // Today & Yesterday spends
+    const todayNum = now.getDate();
+    const todaySpend = dailyMap[todayNum] || 0;
+    const yesterdaySpend = dailyMap[todayNum - 1] || 0;
 
-    // Category Breakdown with Percentage
-    let totalMonthExpense = 0;
+    // Peak day
+    const recordedDays = dailyTrend.filter((d) => d.amount !== null && d.amount > 0);
+    recordedDays.sort((a, b) => b.amount - a.amount);
+    const peakDay = recordedDays.length > 0 ? recordedDays[0] : null;
+
+    // Category Breakdown
     const categoryBreakdown = categoryExpenses.map((item) => {
       const val = Number(item._sum.amount || 0);
-      totalMonthExpense += val;
       const cat = categoryMap[item.categoryId] || { name: "Other", color: "#94A3B8" };
       return {
         categoryId: item.categoryId,
         name: cat.name,
         color: cat.color || "#94A3B8",
         value: val,
+        percentage: totalMonthSpend > 0 ? Number(((val / totalMonthSpend) * 100).toFixed(1)) : 0,
       };
     });
 
-    const categoryBreakdownWithPercent = categoryBreakdown.map((item) => ({
-      ...item,
-      percentage:
-        totalMonthExpense > 0
-          ? Number(((item.value / totalMonthExpense) * 100).toFixed(1))
-          : 0,
-    }));
-
-    // Rolling 6-month Trend In-Memory Aggregation (sub-millisecond)
-    const monthlyTrend = [];
-    for (let i = 5; i >= 0; i--) {
-      const targetDate = new Date(year, month - 1 - i, 1);
-      const m = targetDate.getMonth();
-      const y = targetDate.getFullYear();
-      const mStart = new Date(y, m, 1).getTime();
-      const mEnd = new Date(y, m + 1, 0, 23, 59, 59, 999).getTime();
-
-      let incTotal = 0;
-      let expTotal = 0;
-
-      for (const tx of sixMonthTx) {
-        const txTime = new Date(tx.date).getTime();
-        if (txTime >= mStart && txTime <= mEnd) {
-          const amt = Number(tx.amount || 0);
-          if (tx.type === "INCOME") incTotal += amt;
-          else if (tx.type === "EXPENSE") expTotal += amt;
-        }
-      }
-
-      monthlyTrend.push({
-        month: monthNames[m],
-        year: y,
-        income: incTotal,
-        expense: expTotal,
-        savings: incTotal - expTotal,
-      });
-    }
+    const summary = {
+      totalSpendMonth,
+      todaySpend,
+      yesterdaySpend,
+      dailyAverageSpend,
+      totalAllocated,
+      remainingTotalAllocated: Math.max(0, totalAllocated - totalMonthSpend),
+      allocatedCategoriesCount: allocatedCount,
+      unallocatedCategoriesCount: categoriesRaw.length - allocatedCount,
+      totalSpendsCount: allSpendsThisMonth.length,
+    };
 
     const analytics = {
       period: { month, year },
-      categoryBreakdown: categoryBreakdownWithPercent,
-      monthlyTrend,
+      categoryBreakdown,
+      dailyTrend,
+      peakDay,
+      todaySpend,
+      yesterdaySpend,
+      dailyAverageSpend,
+      totalSpendMonth,
     };
-
-    // Budgets with Spent and Remaining Math
-    const expenseMap = {};
-    categoryExpenses.forEach((item) => {
-      expenseMap[item.categoryId] = Number(item._sum.amount || 0);
-    });
-
-    const formattedBudgets = budgetsRaw.map((b) => {
-      const limit = Number(b.amount);
-      const spent = expenseMap[b.categoryId] || 0;
-      const remaining = limit - spent;
-      const percentage = limit > 0 ? (spent / limit) * 100 : 0;
-
-      let status = "normal";
-      if (percentage >= 100) status = "exceeded";
-      else if (percentage >= 80) status = "warning";
-
-      return {
-        id: b.id,
-        categoryId: b.categoryId,
-        categoryName: b.category?.name || "Category",
-        categoryIcon: b.category?.icon || "Folder",
-        categoryColor: b.category?.color || "#3B82F6",
-        amount: limit,
-        spent,
-        remaining,
-        percentage: Number(percentage.toFixed(1)),
-        status,
-        month: b.month,
-        year: b.year,
-        createdAt: b.createdAt,
-      };
-    });
-
-    // Savings Goals
-    const formattedSavingsGoals = savingsGoalsRaw.map((g) => {
-      const target = Number(g.targetAmount);
-      const current = Number(g.currentAmount);
-      const remaining = Math.max(0, target - current);
-      const progress = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
-      const isCompleted = current >= target;
-
-      return {
-        id: g.id,
-        title: g.title,
-        targetAmount: target,
-        currentAmount: current,
-        remainingAmount: remaining,
-        progress,
-        isCompleted,
-        deadline: g.deadline,
-        description: g.description,
-        createdAt: g.createdAt,
-      };
-    });
 
     return NextResponse.json({
       period: { month, year },
@@ -287,8 +174,6 @@ export async function GET(req) {
       transactions: formattedTransactions,
       summary,
       analytics,
-      budgets: formattedBudgets,
-      savingsGoals: formattedSavingsGoals,
     });
   } catch (error) {
     if (error?.digest) throw error;

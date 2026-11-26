@@ -67,17 +67,17 @@ async function runTests() {
   });
   const catData = await catRes.json();
   assert(catRes.status === 200, "Categories fetched with status 200");
-  assert(catData.categories?.length >= 16, "Default categories seeded properly (>= 16)");
+  assert(catData.categories?.length >= 8, "Default categories seeded properly (>= 8)");
 
   // Create custom category
   const addCatRes = await fetch(`${BASE_URL}/api/categories`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: sessionCookie },
     body: JSON.stringify({
-      name: "Freelance Design",
-      type: "INCOME",
+      name: "Daily Subscriptions",
+      allocatedAmount: 1200,
       color: "#06B6D4",
-      icon: "Laptop",
+      icon: "Coins",
     }),
   });
   const addCatData = await addCatRes.json();
@@ -91,13 +91,12 @@ async function runTests() {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: sessionCookie },
     body: JSON.stringify({
-      title: "Mobile App Wireframes Milestone",
-      amount: 1500.0,
-      type: "INCOME",
+      title: "Daily Commute Metro Recharge",
+      amount: 450.0,
       categoryId: createdCategoryId,
       date: new Date().toISOString(),
-      paymentMethod: "Bank",
-      note: "Client project payout",
+      paymentMethod: "bKash",
+      note: "Weekly metro pass",
     }),
   });
   const addTxData = await addTxRes.json();

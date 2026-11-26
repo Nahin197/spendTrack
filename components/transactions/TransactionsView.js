@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Search,
   Filter,
@@ -12,16 +12,13 @@ import {
   Smartphone,
   Edit2,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
-  ArrowDownLeft,
-  ArrowUpRight,
-  AlertCircle,
   Calendar,
   X,
+  Flame,
+  Coins,
+  ChevronDown,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
-import Badge from "@/components/ui/Badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PAYMENT_METHODS } from "@/lib/mock-data";
@@ -52,110 +49,111 @@ export default function TransactionsView({
   onTransactionChange,
 }) {
   const [transactions, setTransactions] = useState(initialTransactions);
-  const [loading, setLoading] = useState(initialTransactions.length === 0);
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [sortBy, setSortBy] = useState("date");
-  const [sortOrder, setSortOrder] = useState("desc");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(15);
-  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+  const [sortBy, setSortBy] = useState("date"); // "date" | "amount"
+  const [sortOrder, setSortOrder] = useState("desc"); // "desc" | "asc"
 
   const [transactionToEdit, setTransactionToEdit] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null, title: "" });
-  const [successMessage, setSuccessMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
 
-  // Instant hydration from cache
   useEffect(() => {
-    try {
-      const cached = sessionStorage.getItem("spendwise_tx_cache");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed.transactions) setTransactions(parsed.transactions);
-        if (parsed.pagination) setPagination(parsed.pagination);
-        setLoading(false);
-      } else if (initialTransactions && initialTransactions.length > 0) {
-        setTransactions(initialTransactions);
-        setLoading(false);
-      }
-    } catch {}
-  }, []);
-
-  const fetchTransactions = async () => {
-    if (transactions.length === 0) {
-      setLoading(true);
+    if (initialTransactions.length > 0) {
+      setTransactions(initialTransactions);
     }
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: limit.toString(),
-        sortBy,
-        sortOrder,
-      });
+  }, [initialTransactions]);
 
-      if (search) params.append("search", search);
-      if (type) params.append("type", type);
-      if (categoryId) params.append("categoryId", categoryId);
-      if (paymentMethod) params.append("paymentMethod", paymentMethod);
-      if (startDate) params.append("startDate", startDate);
-      if (endDate) params.append("endDate", endDate);
-
-      const res = await fetch(`/api/transactions?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setTransactions(data.transactions || []);
-        setPagination(data.pagination || { total: 0, totalPages: 1 });
-        if (page === 1 && !search && !type && !categoryId && !paymentMethod && !startDate && !endDate) {
-          try {
-            sessionStorage.setItem("spendwise_tx_cache", JSON.stringify({ transactions: data.transactions, pagination: data.pagination }));
-          } catch {}
+  // Filter & Sort
+  const filteredTransactions = useMemo(() => {
+    return transactions
+      .filter((t) => {
+        if (search) {
+          const q = search.toLowerCase();
+          const matchTitle = (t.title || "").toLowerCase().includes(q);
+          const matchNote = (t.note || "").toLowerCase().includes(q);
+          const matchCat = (t.categoryName || "").toLowerCase().includes(q);
+          if (!matchTitle && !matchNote && !matchCat) return false;
         }
+
+        if (categoryId && t.categoryId !== categoryId && t.category?.id !== categoryId) {
+          return false;
+        }
+
+        if (paymentMethod && t.paymentMethod !== paymentMethod) {
+          return false;
+        }
+
+        if (startDate && t.date && t.date.slice(0, 10) < startDate) {
+          return false;
+        }
+
+        if (endDate && t.date && t.date.slice(0, 10) > endDate) {
+          return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "amount") {
+          return sortOrder === "desc"
+            ? Number(b.amount || 0) - Number(a.amount || 0)
+            : Number(a.amount || 0) - Number(b.amount || 0);
+        }
+        // Date sort
+        const dateA = new Date(a.date || 0).getTime();
+        const dateB = new Date(b.date || 0).getTime();
+        return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
+      });
+  }, [transactions, search, categoryId, paymentMethod, startDate, endDate, sortBy, sortOrder]);
+
+  // Group filtered transactions by Day (e.g. "2026-11-26")
+  const groupedByDay = useMemo(() => {
+    const map = new Map();
+    filteredTransactions.forEach((t) => {
+      const dateKey = t.date ? t.date.slice(0, 10) : "Other";
+      if (!map.has(dateKey)) {
+        map.set(dateKey, []);
       }
-    } catch (err) {
-      console.error("Failed to load transactions:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      map.get(dateKey).push(t);
+    });
 
-  useEffect(() => {
-    fetchTransactions();
-  }, [page, limit, type, categoryId, paymentMethod, startDate, endDate, sortBy, sortOrder]);
+    return Array.from(map.entries()).map(([dateKey, items]) => {
+      const dayTotal = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      let dayLabel = formatDate(dateKey);
+      if (dateKey === "2026-11-26") dayLabel = "Today • " + dayLabel;
+      else if (dateKey === "2026-11-25") dayLabel = "Yesterday • " + dayLabel;
 
-  // Debounced search
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setPage(1);
-      fetchTransactions();
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [search]);
+      return {
+        dateKey,
+        dayLabel,
+        dayTotal,
+        items,
+      };
+    });
+  }, [filteredTransactions]);
+
+  const totalFilteredSum = useMemo(() => {
+    return filteredTransactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  }, [filteredTransactions]);
 
   const handleEditClick = (tx) => {
     setTransactionToEdit(tx);
     setIsEditModalOpen(true);
   };
 
-  const handleTransactionUpdated = (updatedTx) => {
+  const handleTransactionUpdated = (updated) => {
     setTransactions((prev) =>
-      prev.map((t) => (t.id === updatedTx.id ? updatedTx : t))
+      prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
     );
-    if (showToast) {
-      showToast(`Updated "${updatedTx.title}" successfully!`, "success");
-    } else {
-      setSuccessMessage(`Updated "${updatedTx.title}" successfully!`);
-      setTimeout(() => setSuccessMessage(""), 4000);
-    }
+    if (showToast) showToast(`Updated spend "${updated.title}"!`, "success");
     if (onTransactionChange) onTransactionChange();
   };
 
-  const requestDelete = (id, title) => {
+  const handleDeleteClick = (id, title) => {
     setDeleteConfirm({ isOpen: true, id, title });
   };
 
@@ -164,407 +162,278 @@ export default function TransactionsView({
     if (!id) return;
     setDeleteConfirm({ isOpen: false, id: null, title: "" });
 
-    // Instant optimistic update (0ms delay)
     setTransactions((prev) => prev.filter((t) => t.id !== id));
-    setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
-    if (showToast) {
-      showToast(`Deleted transaction "${title}"`, "delete");
-    } else {
-      setSuccessMessage(`Deleted "${title}".`);
-      setTimeout(() => setSuccessMessage(""), 4000);
-    }
-    if (onTransactionChange) onTransactionChange();
+    if (showToast) showToast(`Deleted spend "${title}"`, "delete");
 
     try {
-      const res = await fetch(`/api/transactions/${id}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        const errMsg = data.error || "Failed to delete transaction.";
-        if (showToast) {
-          showToast(`Database error: ${errMsg}. Reverting...`, "error");
-        } else {
-          setErrorMessage(errMsg);
-          setTimeout(() => setErrorMessage(""), 5000);
-        }
-        fetchTransactions();
-      }
+      await fetch(`/api/transactions/${id}`, { method: "DELETE" });
+      if (onTransactionChange) onTransactionChange();
     } catch (err) {
-      if (showToast) {
-        showToast("Network error deleting transaction. Reverting...", "error");
-      } else {
-        setErrorMessage("Failed to delete transaction.");
-      }
-      fetchTransactions();
+      console.error(err);
     }
   };
 
-  const resetFilters = () => {
+  const clearFilters = () => {
     setSearch("");
-    setType("");
     setCategoryId("");
     setPaymentMethod("");
     setStartDate("");
     setEndDate("");
-    setPage(1);
   };
 
-  const hasActiveFilters =
-    Boolean(search) ||
-    Boolean(type) ||
-    Boolean(categoryId) ||
-    Boolean(paymentMethod) ||
-    Boolean(startDate) ||
-    Boolean(endDate);
+  const hasActiveFilters = Boolean(search || categoryId || paymentMethod || startDate || endDate);
 
   return (
     <div className="space-y-6">
-      {/* Toast Feedback */}
-      {successMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-          {successMessage}
-        </div>
-      )}
-      {errorMessage && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-xs font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Transactions
-          </h2>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <span>Daily Spends Log</span>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+              {filteredTransactions.length} Logged
+            </span>
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Search, filter, view, and manage all your income and expense records
+            See how much money you are using on a daily basis, grouped by day and category.
           </p>
         </div>
 
-        <Button
-          onClick={onOpenAddModal}
-          icon={Plus}
-          variant="primary"
-          className="shadow-sm shadow-emerald-600/30 font-semibold"
-        >
-          Add Transaction
+        <Button onClick={onOpenAddModal} icon={Plus} variant="primary">
+          Log Daily Spend
         </Button>
       </div>
 
-      {/* Filter Toolbar */}
-      <Card className="p-4 sm:p-5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Search bar */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search by title or note..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
+      {/* Filter and Search Bar */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {/* Search */}
+            <div className="relative lg:col-span-2">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search spends by title, note, or category..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+              />
+            </div>
+
+            {/* Category Filter */}
+            <div>
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer"
+              >
+                <option value="">All Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Payment Method */}
+            <div>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer"
+              >
+                <option value="">All Payment Methods</option>
+                {PAYMENT_METHODS.map((pm) => (
+                  <option key={pm} value={pm}>
+                    {pm}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Sort Toggle */}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setSortBy(sortBy === "date" ? "amount" : "date")}
+                className="flex-1 py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                <span>{sortBy === "date" ? "By Date" : "By Amount"}</span>
+              </button>
+
+              <button
+                onClick={() => setSortOrder(sortOrder === "desc" ? "asc" : "desc")}
+                className="py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Toggle Sort Order"
+              >
+                {sortOrder === "desc" ? "↓ Desc" : "↑ Asc"}
+              </button>
+            </div>
           </div>
 
-          {/* Type filter */}
-          <select
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setPage(1);
-            }}
-            className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-          >
-            <option value="">All Types (Income & Expense)</option>
-            <option value="EXPENSE">Expenses Only</option>
-            <option value="INCOME">Income Only</option>
-          </select>
-
-          {/* Category filter */}
-          <select
-            value={categoryId}
-            onChange={(e) => {
-              setCategoryId(e.target.value);
-              setPage(1);
-            }}
-            className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.type})
-              </option>
-            ))}
-          </select>
-
-          {/* Payment Method filter */}
-          <select
-            value={paymentMethod}
-            onChange={(e) => {
-              setPaymentMethod(e.target.value);
-              setPage(1);
-            }}
-            className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-          >
-            <option value="">All Payment Methods</option>
-            {PAYMENT_METHODS.map((method) => (
-              <option key={method} value={method}>
-                {method}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Date Range & Sort Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/60">
-          <div className="flex items-center gap-2 flex-wrap text-xs">
-            <span className="text-slate-400 font-medium">Date Range:</span>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => {
-                setStartDate(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none text-xs"
-            />
-            <span className="text-slate-400">to</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => {
-                setEndDate(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none text-xs"
-            />
+          {/* Active Filter Summary and Clear */}
+          <div className="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+            <div className="text-slate-500 dark:text-slate-400">
+              Showing <strong className="text-slate-900 dark:text-white">{filteredTransactions.length}</strong> spends • Total:{" "}
+              <strong className="text-emerald-600 dark:text-emerald-400 font-extrabold">
+                {formatCurrency(totalFilteredSum)}
+              </strong>
+            </div>
 
             {hasActiveFilters && (
               <button
-                onClick={resetFilters}
-                className="ml-2 inline-flex items-center gap-1 text-rose-500 hover:text-rose-600 font-semibold cursor-pointer"
+                onClick={clearFilters}
+                className="text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                Clear Filters
+                <span>Clear All Filters</span>
               </button>
             )}
           </div>
-
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-400 font-medium">Sort by:</span>
-            <select
-              value={`${sortBy}-${sortOrder}`}
-              onChange={(e) => {
-                const [sb, so] = e.target.value.split("-");
-                setSortBy(sb);
-                setSortOrder(so);
-              }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-            >
-              <option value="date-desc">Date: Newest First</option>
-              <option value="date-asc">Date: Oldest First</option>
-              <option value="amount-desc">Amount: High to Low</option>
-              <option value="amount-asc">Amount: Low to High</option>
-            </select>
-          </div>
-        </div>
+        </CardContent>
       </Card>
 
-      {/* Transactions Table Card */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-800/40">
-                <th className="py-3 px-6">Description</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Payment Method</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-6 text-right">Amount</th>
-                <th className="py-3 px-6 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-2" />
-                      <span>Loading transactions from PostgreSQL...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : transactions.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400">
-                    No transactions match your search criteria.
-                  </td>
-                </tr>
-              ) : (
-                transactions.map((t) => {
-                  const isIncome = t.type === "INCOME";
+      {/* Daily Grouped Spend Timeline */}
+      <div className="space-y-6">
+        {groupedByDay.length > 0 ? (
+          groupedByDay.map(({ dateKey, dayLabel, dayTotal, items }) => (
+            <div key={dateKey} className="space-y-2.5">
+              {/* Daily Header Banner */}
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 backdrop-blur-xs">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="font-extrabold text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                    {dayLabel}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    ({items.length} {items.length === 1 ? "spend" : "spends"})
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm">
+                  <span className="text-slate-400 text-xs">Day Total:</span>
+                  <span className="font-black text-slate-900 dark:text-white">
+                    {formatCurrency(dayTotal)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Spends in this day */}
+              <div className="space-y-2">
+                {items.map((sp) => {
+                  const catColor = sp.categoryColor || sp.category?.color || "#10B981";
+                  const catName = sp.categoryName || sp.category?.name || "Spend";
 
                   return (
-                    <tr
-                      key={t.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors group"
+                    <div
+                      key={sp.id}
+                      className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all"
                     >
-                      {/* Description */}
-                      <td className="py-3.5 px-6">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                              isIncome
-                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
-                                : "bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"
-                            }`}
-                          >
-                            {isIncome ? (
-                              <ArrowUpRight className="w-4 h-4" />
-                            ) : (
-                              <ArrowDownLeft className="w-4 h-4" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-                              {t.title}
-                            </p>
-                            {t.note && (
-                              <p className="text-[11px] text-slate-400 mt-0.5 max-w-[220px] truncate">
-                                {t.note}
-                              </p>
+                      {/* Left: Icon and Details */}
+                      <div className="flex items-center gap-3.5 truncate">
+                        <div
+                          className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-xs"
+                          style={{
+                            backgroundColor: `${catColor}15`,
+                            color: catColor,
+                            border: `1px solid ${catColor}30`,
+                          }}
+                        >
+                          <PaymentIcon method={sp.paymentMethod} />
+                        </div>
+
+                        <div className="truncate">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                            {sp.title}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
+                            <span
+                              className="font-semibold"
+                              style={{ color: catColor }}
+                            >
+                              {catName}
+                            </span>
+                            <span>•</span>
+                            <span>{sp.paymentMethod}</span>
+                            {sp.note && (
+                              <>
+                                <span>•</span>
+                                <span className="italic truncate max-w-[200px]">"{sp.note}"</span>
+                              </>
                             )}
                           </div>
                         </div>
-                      </td>
+                      </div>
 
-                      {/* Category */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          <span
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: t.category?.color || "#10B981" }}
-                          />
-                          {t.category?.name || "General"}
+                      {/* Right: Amount and Actions */}
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                          {formatCurrency(sp.amount)}
                         </span>
-                      </td>
 
-                      {/* Payment Method */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-medium">
-                          <PaymentIcon method={t.paymentMethod} />
-                          {t.paymentMethod}
-                        </span>
-                      </td>
-
-                      {/* Date */}
-                      <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                        {formatDate(t.date)}
-                      </td>
-
-                      {/* Amount */}
-                      <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                        <span
-                          className={`font-bold ${
-                            isIncome
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-slate-900 dark:text-slate-100"
-                          }`}
-                        >
-                          {isIncome ? "+" : "-"}
-                          {formatCurrency(t.amount)}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-6 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center gap-1">
                           <button
-                            onClick={() => handleEditClick(t)}
+                            onClick={() => handleEditClick(sp)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="Edit transaction"
+                            title="Edit Spend"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
+
                           <button
-                            onClick={() => requestDelete(t.id, t.title)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
-                            title="Delete transaction"
+                            onClick={() => handleDeleteClick(sp.id, sp.title)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title="Delete Spend"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Controls */}
-        <div className="px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50 text-xs text-slate-500">
-          <div>
-            Showing{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
-              {transactions.length === 0 ? 0 : (page - 1) * limit + 1}
-            </strong>{" "}
-            to{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
-              {Math.min(page * limit, pagination.total)}
-            </strong>{" "}
-            of{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
-              {pagination.total}
-            </strong>{" "}
-            transactions
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 disabled:pointer-events-none hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="px-3 py-1 font-semibold text-slate-800 dark:text-slate-200">
-              Page {page} of {pagination.totalPages || 1}
-            </span>
-            <button
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 disabled:pointer-events-none hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </Card>
+                })}
+              </div>
+            </div>
+          ))
+        ) : (
+          <Card>
+            <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+              <Coins className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-3 stroke-1" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                No spends matched your filters
+              </h3>
+              <p className="text-xs text-slate-400 mt-1 max-w-sm">
+                Try clearing search terms or log a new spend to record today's pocket money or transport.
+              </p>
+              <Button onClick={onOpenAddModal} icon={Plus} variant="primary" className="mt-4">
+                Log New Spend
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Edit Modal */}
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        transaction={transactionToEdit}
-        categories={categories}
-        onTransactionUpdated={handleTransactionUpdated}
-      />
+      {isEditModalOpen && (
+        <EditTransactionModal
+          isOpen={isEditModalOpen}
+          transaction={transactionToEdit}
+          categories={categories}
+          onClose={() => setIsEditModalOpen(false)}
+          onTransactionUpdated={handleTransactionUpdated}
+        />
+      )}
 
-      {/* Custom Confirmation Alert Dialog */}
+      {/* Delete Confirmation */}
       <ConfirmDialog
         isOpen={deleteConfirm.isOpen}
-        onClose={() => setDeleteConfirm({ isOpen: false, id: null, title: "" })}
-        onConfirm={handleConfirmDelete}
-        title="Delete Transaction"
-        description={`Are you sure you want to delete "${deleteConfirm.title}"? This record will be permanently deleted.`}
+        title="Delete Spend Record"
+        message={`Are you sure you want to delete "${deleteConfirm.title}"? This will update your daily totals.`}
         confirmText="Delete"
         variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteConfirm({ isOpen: false, id: null, title: "" })}
       />
     </div>
   );

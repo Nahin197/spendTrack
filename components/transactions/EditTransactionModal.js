@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Check, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Check, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { PAYMENT_METHODS } from "@/lib/mock-data";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -17,10 +17,9 @@ export default function EditTransactionModal({
 }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [type, setType] = useState("EXPENSE");
   const [categoryId, setCategoryId] = useState("");
   const [date, setDate] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("Card");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,33 +29,24 @@ export default function EditTransactionModal({
     if (transaction) {
       setTitle(transaction.title || "");
       setAmount(transaction.amount?.toString() || "");
-      setType(transaction.type || "EXPENSE");
-      setCategoryId(transaction.categoryId || "");
+      setCategoryId(transaction.categoryId || (categories[0]?.id || ""));
       setDate(
         transaction.date
           ? new Date(transaction.date).toISOString().split("T")[0]
-          : ""
+          : "2026-11-26"
       );
-      setPaymentMethod(transaction.paymentMethod || "Card");
+      setPaymentMethod(transaction.paymentMethod || "Cash");
       setNote(transaction.note || "");
       setError("");
     }
-  }, [transaction, isOpen]);
-
-  const availableCategories = categories.filter((c) => c.type === type);
-
-  const handleTypeChange = (newType) => {
-    setType(newType);
-    const firstCat = categories.find((c) => c.type === newType);
-    if (firstCat) setCategoryId(firstCat.id);
-  };
+  }, [transaction, categories, isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     if (!title.trim()) {
-      setError("Transaction title is required.");
+      setError("Spend title is required.");
       return;
     }
 
@@ -71,150 +61,169 @@ export default function EditTransactionModal({
       return;
     }
 
+    const matchedCat = categories.find((c) => c.id === categoryId);
+    const updatedTx = {
+      ...transaction,
+      title: title.trim(),
+      amount: num,
+      categoryId,
+      categoryName: matchedCat?.name || "Other",
+      categoryColor: matchedCat?.color || "#94A3B8",
+      categoryIcon: matchedCat?.icon || "Coins",
+      date: date ? new Date(date).toISOString() : transaction.date,
+      paymentMethod,
+      note: note.trim() || undefined,
+    };
+
     setLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    if (onTransactionUpdated) {
+      onTransactionUpdated(updatedTx);
+    }
+    onClose();
+    setLoading(false);
+
+    // Background persistence
     try {
-      const res = await fetch(`/api/transactions/${transaction.id}`, {
+      fetch(`/api/transactions/${transaction.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: title.trim(),
-          amount: num,
-          type,
-          categoryId,
-          date,
-          paymentMethod,
-          note: note.trim() || undefined,
+          title: updatedTx.title,
+          amount: updatedTx.amount,
+          categoryId: updatedTx.categoryId,
+          date: updatedTx.date,
+          paymentMethod: updatedTx.paymentMethod,
+          note: updatedTx.note,
         }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to update transaction.");
-      }
-
-      onTransactionUpdated(data.transaction);
-      onClose();
+      }).catch(console.error);
     } catch (err) {
-      setError(err.message || "Failed to update transaction.");
-    } finally {
-      setLoading(false);
+      console.error(err);
     }
   };
-
-  if (!transaction) return null;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Transaction"
-      description="Update transaction details, category, or payment method"
+      title="Edit Daily Spend"
+      description="Update your logged spend details or category."
+      size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-600 dark:text-rose-400 font-medium">
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-medium">
             {error}
           </div>
         )}
 
-        {/* Type selector toggle */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => handleTypeChange("EXPENSE")}
-            className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              type === "EXPENSE"
-                ? "bg-rose-500 text-white shadow-sm"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-            }`}
-          >
-            <ArrowDownLeft className="w-3.5 h-3.5" />
-            Expense
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTypeChange("INCOME")}
-            className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              type === "INCOME"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-            }`}
-          >
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            Income
-          </button>
+        {/* Amount */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Amount Spent <span className="text-rose-500">*</span>
+          </label>
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">
+              {currencySymbol}
+            </span>
+            <input
+              type="number"
+              step="any"
+              min="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 text-lg font-bold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+              required
+            />
+          </div>
         </div>
 
-        <Input
-          label="Transaction Title *"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label={`Amount (${currencySymbol}) *`}
-            type="number"
-            step="0.01"
-            min="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
-
-          <Input
-            label="Date *"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Select
-            label="Category *"
+        {/* Category */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Category <span className="text-rose-500">*</span>
+          </label>
+          <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs"
+            required
           >
-            {availableCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
-          </Select>
-
-          <Select
-            label="Payment Method *"
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-          >
-            {PAYMENT_METHODS.map((method) => (
-              <option key={method} value={method}>
-                {method}
-              </option>
-            ))}
-          </Select>
+          </select>
         </div>
 
-        <Input
-          label="Note (Optional)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        {/* Title */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Description <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What was this spend for?"
+            required
+          />
+        </div>
 
-        <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-          <Button variant="outline" onClick={onClose} disabled={loading}>
+        {/* Date & Payment Method */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Date <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Payment Method
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Note */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Note (Optional)
+          </label>
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Add an optional note..."
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+          />
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            loading={loading}
-            icon={Check}
-            className="shadow-sm shadow-emerald-600/30 font-semibold"
-          >
+          <Button type="submit" variant="primary" loading={loading} icon={Check}>
             Save Changes
           </Button>
         </div>

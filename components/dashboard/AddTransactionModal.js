@@ -1,71 +1,48 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Plus, X, Coins, CreditCard, Calendar, Tag, FileText } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { PAYMENT_METHODS } from "@/lib/mock-data";
 import { useCurrency } from "@/context/CurrencyContext";
 
+const PRESET_AMOUNTS = [50, 100, 200, 500, 1000];
+
 export default function AddTransactionModal({
   isOpen,
   onClose,
   onAddTransaction,
-  onAddTransactionSuccess,
-  onAddTransactionError,
-  categories: propCategories = [],
+  categories = [],
+  defaultCategoryId = null,
 }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [type, setType] = useState("EXPENSE");
   const [categoryId, setCategoryId] = useState("");
-  const [date, setDate] = useState("2026-11-20");
-  const [paymentMethod, setPaymentMethod] = useState("Card");
+  const [date, setDate] = useState("2026-11-26");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const { currencySymbol } = useCurrency();
-  const [categories, setCategories] = useState(propCategories);
 
-  // Fetch categories if not provided
   useEffect(() => {
-    if (propCategories.length > 0) {
-      setCategories(propCategories);
-    } else if (isOpen) {
-      fetch("/api/categories")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.categories) setCategories(data.categories);
-        })
-        .catch(console.error);
+    if (defaultCategoryId) {
+      setCategoryId(defaultCategoryId);
+    } else if (categories.length > 0 && !categoryId) {
+      setCategoryId(categories[0].id);
     }
-  }, [propCategories, isOpen]);
-
-  // Set default category when type or categories change
-  useEffect(() => {
-    const matching = categories.filter((c) => c.type === type);
-    if (matching.length > 0 && (!categoryId || !matching.some((c) => c.id === categoryId))) {
-      setCategoryId(matching[0].id);
-    }
-  }, [type, categories]);
-
-  const availableCategories = categories.filter((c) => c.type === type);
-
-  const handleTypeChange = (newType) => {
-    setType(newType);
-    const matching = categories.filter((c) => c.type === newType);
-    if (matching.length > 0) setCategoryId(matching[0].id);
-  };
+  }, [defaultCategoryId, categories, categoryId]);
 
   const validate = () => {
     const errs = {};
-    if (!title.trim()) errs.title = "Transaction title is required.";
+    if (!title.trim()) errs.title = "Spend description / title is required.";
     if (!amount || isNaN(amount) || Number(amount) <= 0) {
-      errs.amount = "Amount must be a positive number greater than zero.";
+      errs.amount = "Please enter a valid spend amount greater than zero.";
     }
-    if (!categoryId) errs.category = "Please select a category.";
-    if (!date) errs.date = "Please select a valid date.";
+    if (!categoryId) errs.category = "Please choose a category.";
+    if (!date) errs.date = "Please select a date.";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -79,192 +56,189 @@ export default function AddTransactionModal({
     const matchedCat = categories.find((c) => c.id === categoryId);
     const parsedAmount = parseFloat(amount);
     const optimisticTx = {
-      id: "temp-" + Date.now(),
+      id: "spend-" + Date.now(),
       title: title.trim(),
       amount: parsedAmount,
-      type,
       categoryId,
       categoryName: matchedCat?.name || "Other",
       categoryColor: matchedCat?.color || "#94A3B8",
-      categoryIcon: matchedCat?.icon || "Folder",
+      categoryIcon: matchedCat?.icon || "Coins",
       category: matchedCat,
-      date: date || new Date().toISOString(),
+      date: date || "2026-11-26",
       paymentMethod,
       note: note.trim() || undefined,
     };
 
-    // Realistic, satisfying 450ms micro-interaction delay so the user feels the save
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    await new Promise((resolve) => setTimeout(resolve, 350));
 
     onAddTransaction(optimisticTx);
     onClose();
     setLoading(false);
 
-    // Reset fields
+    // Reset form
     setTitle("");
     setAmount("");
     setNote("");
-    setErrors({});
 
-    // Fire database persistence in background
-    fetch("/api/transactions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: optimisticTx.title,
-        amount: parsedAmount,
-        type,
-        categoryId,
-        date: optimisticTx.date,
-        paymentMethod,
-        note: optimisticTx.note,
-      }),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || "Failed to persist transaction to database.");
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (data?.transaction && onAddTransactionSuccess) {
-          onAddTransactionSuccess(data.transaction, optimisticTx.id);
-        }
-      })
-      .catch((err) => {
-        console.error("Background transaction save error:", err);
-        if (onAddTransactionError) {
-          onAddTransactionError(optimisticTx, err.message);
-        }
-      });
+    // Background persistence to API
+    try {
+      fetch("/api/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: optimisticTx.title,
+          amount: optimisticTx.amount,
+          categoryId: optimisticTx.categoryId,
+          date: optimisticTx.date,
+          paymentMethod: optimisticTx.paymentMethod,
+          note: optimisticTx.note,
+        }),
+      }).catch((err) => console.error("Error saving spend to API:", err));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Add New Transaction"
-      description="Record an income or expense into your PostgreSQL database"
+      title="Log Daily Spend"
+      description="Record what you spent today across pocket money, transport, or custom categories."
+      size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {errors.form && (
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-600 dark:text-rose-400 font-medium">
-            {errors.form}
+        {/* Amount Input with Currency Symbol */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Amount Spent <span className="text-rose-500">*</span>
+          </label>
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">
+              {currencySymbol}
+            </span>
+            <input
+              type="number"
+              step="any"
+              min="0.01"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 text-xl font-extrabold rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+              required
+              autoFocus
+            />
           </div>
-        )}
+          {errors.amount && (
+            <p className="text-rose-500 text-xs mt-1 font-medium">{errors.amount}</p>
+          )}
 
-        {/* Type selector toggle */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => handleTypeChange("EXPENSE")}
-            className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              type === "EXPENSE"
-                ? "bg-rose-500 text-white shadow-sm shadow-rose-500/30"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-            }`}
-          >
-            <ArrowDownLeft className="w-3.5 h-3.5" />
-            Expense
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTypeChange("INCOME")}
-            className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              type === "INCOME"
-                ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-            }`}
-          >
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            Income
-          </button>
+          {/* Quick Preset Buttons */}
+          <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+            <span className="text-[11px] text-slate-400 mr-1 font-medium">Quick add:</span>
+            {PRESET_AMOUNTS.map((amt) => (
+              <button
+                type="button"
+                key={amt}
+                onClick={() => setAmount(String(amt))}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                +{currencySymbol}{amt}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Title */}
-        <Input
-          label="Transaction Title *"
-          placeholder="e.g. Grocery shopping, Freelance payout, Dinner"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          error={errors.title}
-          required
-        />
-
-        {/* Amount & Date Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label={`Amount (${currencySymbol}) *`}
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            error={errors.amount}
-            required
-          />
-
-          <Input
-            label="Date *"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            error={errors.date}
-            required
-          />
-        </div>
-
-        {/* Category & Payment Method */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Select
-            label="Category *"
+        {/* Category Picker */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Spend Category <span className="text-rose-500">*</span>
+          </label>
+          <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            error={errors.category}
+            className="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs"
+            required
           >
-            {availableCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} {c.allocatedAmount ? `(Allocated: ${currencySymbol}${c.allocatedAmount})` : "(Uncapped)"}
               </option>
             ))}
-          </Select>
+          </select>
+          {errors.category && (
+            <p className="text-rose-500 text-xs mt-1 font-medium">{errors.category}</p>
+          )}
+        </div>
 
-          <Select
-            label="Payment Method *"
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-          >
-            {PAYMENT_METHODS.map((method) => (
-              <option key={method} value={method}>
-                {method}
-              </option>
-            ))}
-          </Select>
+        {/* Title / Description */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Description / What was this for? <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            placeholder="e.g. Afternoon tea & snacks, Bus fare, Rickshaw, Books"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            error={errors.title}
+            required
+          />
+        </div>
+
+        {/* Date and Payment Method (Grid) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Date <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Payment Method
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs"
+            >
+              {PAYMENT_METHODS.map((method) => (
+                <option key={method} value={method}>
+                  {method}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Optional Note */}
-        <Input
-          label="Note (Optional)"
-          placeholder="Add short notes or remarks..."
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Additional Note (Optional)
+          </label>
+          <textarea
+            rows={2}
+            placeholder="Extra details about this daily spend..."
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs resize-none"
+          />
+        </div>
 
-        {/* Form Actions */}
-        <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-          <Button variant="outline" onClick={onClose} disabled={loading}>
+        {/* Footer actions */}
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            loading={loading}
-            icon={Plus}
-            className="shadow-sm shadow-emerald-600/30 font-semibold"
-          >
-            Save Transaction
+          <Button type="submit" variant="primary" loading={loading} icon={Plus}>
+            Log Spend
           </Button>
         </div>
       </form>

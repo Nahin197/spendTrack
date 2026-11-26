@@ -3,28 +3,27 @@
 import React from "react";
 import {
   LayoutDashboard,
-  ArrowLeftRight,
+  Receipt,
   Tags,
-  WalletCards,
-  Target,
+  LineChart,
   BarChart3,
   Settings,
   LogOut,
-  Wallet,
+  Coins,
   X,
   Sparkles,
+  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "#", active: true },
-  { id: "transactions", label: "Transactions", icon: ArrowLeftRight, href: "#" },
-  { id: "categories", label: "Categories", icon: Tags, href: "#" },
-  { id: "budgets", label: "Budgets", icon: WalletCards, href: "#" },
-  { id: "savings", label: "Savings Goals", icon: Target, href: "#" },
-  { id: "reports", label: "Reports", icon: BarChart3, href: "#" },
-  { id: "settings", label: "Settings", icon: Settings, href: "#" },
+  { id: "dashboard", label: "Spend Dashboard", icon: LayoutDashboard },
+  { id: "transactions", label: "Daily Spends Log", icon: Receipt },
+  { id: "categories", label: "Categories & Allocation", icon: Tags },
+  { id: "category-graphs", label: "Category Graphs", icon: LineChart },
+  { id: "reports", label: "Reports & Breakdown", icon: BarChart3 },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export default function Sidebar({
@@ -33,9 +32,8 @@ export default function Sidebar({
   activeTab = "dashboard",
   setActiveTab,
   transactionCount = 0,
-  savingsRate = 0,
-  monthlyIncome = 0,
-  monthlyExpense = 0,
+  dailyAverage = 0,
+  todaySpend = 0,
   selectedMonth = "2026-11",
 }) {
   const { user, logout } = useAuth();
@@ -51,48 +49,21 @@ export default function Sidebar({
   }, [selectedMonth]);
 
   const tipData = React.useMemo(() => {
-    const rate = Number(savingsRate || 0);
-    const income = Number(monthlyIncome || 0);
-    const expense = Number(monthlyExpense || 0);
-
-    if (income === 0 && expense === 0) {
-      return {
-        iconColor: "text-sky-600 dark:text-sky-400",
-        containerBg: "from-sky-500/10 via-blue-500/5 to-transparent border-sky-500/20",
-        text: `No transactions recorded yet for ${monthName}. Add income & expenses to track your real savings!`,
-      };
-    }
-
-    if (income > 0 && rate > 0) {
+    if (todaySpend > 0) {
       return {
         iconColor: "text-emerald-700 dark:text-emerald-400",
         containerBg: "from-emerald-500/10 via-teal-500/5 to-transparent border-emerald-500/20",
-        text: `You saved ${rate}% of your monthly income in ${monthName}! Keep up the momentum.`,
+        title: "Daily Spending Active",
+        text: `You've logged spending today. Keep an eye on your Pocket Money & Transport allocations!`,
       };
     }
-
-    if (income > 0 && expense >= income) {
-      return {
-        iconColor: "text-amber-700 dark:text-amber-400",
-        containerBg: "from-amber-500/10 via-rose-500/5 to-transparent border-amber-500/20",
-        text: `Expenses match or exceed your income in ${monthName}. Review budget categories to boost your savings rate.`,
-      };
-    }
-
-    if (income === 0 && expense > 0) {
-      return {
-        iconColor: "text-amber-700 dark:text-amber-400",
-        containerBg: "from-amber-500/10 via-orange-500/5 to-transparent border-amber-500/20",
-        text: `You logged expenses without income in ${monthName}. Add income to calculate your savings rate.`,
-      };
-    }
-
     return {
-      iconColor: "text-emerald-700 dark:text-emerald-400",
-      containerBg: "from-emerald-500/10 via-teal-500/5 to-transparent border-emerald-500/20",
-      text: `Track your day-to-day spending and watch your savings grow in ${monthName}.`,
+      iconColor: "text-sky-600 dark:text-sky-400",
+      containerBg: "from-sky-500/10 via-blue-500/5 to-transparent border-sky-500/20",
+      title: "Daily Spend Tracking",
+      text: `Every penny counts! Log pocket money, transport, and daily meals to visualize your daily burn.`,
     };
-  }, [savingsRate, monthlyIncome, monthlyExpense, monthName]);
+  }, [todaySpend, monthName]);
 
   const userInitials = user?.name
     ? user.name
@@ -101,7 +72,8 @@ export default function Sidebar({
         .join("")
         .toUpperCase()
         .substring(0, 2)
-    : "SW";
+    : "ST";
+
   return (
     <>
       {/* Mobile Backdrop */}
@@ -123,19 +95,19 @@ export default function Sidebar({
         {/* Brand Header */}
         <div className="h-20 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-              <Wallet className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+              <Coins className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                  SpendWise
+                  SpendTrack
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
-                  PRO
+                  LIVE
                 </span>
               </div>
-              <p className="text-[11px] font-medium text-slate-400">Personal Finance</p>
+              <p className="text-[11px] font-medium text-slate-400">Personal Spend Tracker</p>
             </div>
           </div>
 
@@ -150,18 +122,16 @@ export default function Sidebar({
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto px-4 py-6 space-y-1.5">
           <div className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Main Menu
+            Daily Spend Menu
           </div>
 
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             const badgeValue =
-              item.id === "transactions"
-                ? transactionCount > 0
-                  ? transactionCount
-                  : null
-                : item.badge;
+              item.id === "transactions" && transactionCount > 0
+                ? transactionCount
+                : null;
 
             return (
               <button
@@ -173,7 +143,7 @@ export default function Sidebar({
                 className={cn(
                   "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all group cursor-pointer",
                   isActive
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 font-semibold"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 font-semibold shadow-xs"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200"
                 )}
               >
@@ -189,7 +159,7 @@ export default function Sidebar({
                   <span>{item.label}</span>
                 </div>
 
-                {badgeValue !== null && badgeValue !== undefined && (
+                {badgeValue !== null && (
                   <span
                     className={cn(
                       "text-[11px] font-bold px-2 py-0.5 rounded-full transition-all",
@@ -206,12 +176,12 @@ export default function Sidebar({
           })}
         </div>
 
-        {/* Monthly Financial Health Banner (Dynamic Smart Tip) */}
+        {/* Dynamic Daily Spend Tip */}
         <div className="px-4 py-3">
           <div className={cn("p-4 rounded-2xl bg-gradient-to-br border transition-all duration-300", tipData.containerBg)}>
             <div className={cn("flex items-center gap-2 text-xs font-semibold mb-1", tipData.iconColor)}>
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Smart Tip</span>
+              <span>{tipData.title}</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {tipData.text}
@@ -231,7 +201,7 @@ export default function Sidebar({
                   {user?.name || "Demo User"}
                 </p>
                 <p className="text-[11px] text-slate-400 leading-tight truncate max-w-[120px]">
-                  {user?.email || "user@spendwise.io"}
+                  {user?.email || "user@spendtrack.io"}
                 </p>
               </div>
             </div>

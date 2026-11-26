@@ -1,77 +1,67 @@
 "use client";
 
 import React from "react";
-import { Wallet, TrendingUp, TrendingDown, PiggyBank, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { Flame, Calendar, Activity, WalletCards, ArrowUpRight, CheckCircle2, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/utils";
 
-export default function SummaryCards({ transactions = [], summary = null }) {
-  // Use real backend aggregates if provided, otherwise compute from local transactions
-  let totalBalance, totalIncome, totalExpense, monthlySavings, savingsRate, incomeCount, expenseCount;
+export default function SummaryCards({
+  analytics = null,
+  spends = [],
+  selectedMonth = "2026-11",
+}) {
+  const todaySpend = analytics?.todaySpend ?? 0;
+  const yesterdaySpend = analytics?.yesterdaySpend ?? 0;
+  const totalSpendMonth = analytics?.totalSpendMonth ?? spends.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+  const dailyAverageSpend = analytics?.dailyAverageSpend ?? (totalSpendMonth / 26);
+  const totalAllocated = analytics?.totalAllocated ?? 0;
+  const remainingTotalAllocated = analytics?.remainingTotalAllocated ?? 0;
+  const allocatedCount = analytics?.allocatedCategoriesCount ?? 0;
+  const unallocatedCount = analytics?.unallocatedCategoriesCount ?? 0;
 
-  if (summary) {
-    totalBalance = summary.totalBalance ?? 0;
-    totalIncome = summary.totalIncome ?? 0;
-    totalExpense = summary.totalExpense ?? 0;
-    monthlySavings = summary.monthlySavings ?? 0;
-    savingsRate = summary.savingsRate ?? 0;
-    incomeCount = transactions.filter((t) => t.type === "INCOME").length;
-    expenseCount = transactions.filter((t) => t.type === "EXPENSE").length;
-  } else {
-    totalIncome = transactions
-      .filter((t) => t.type === "INCOME")
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-    totalExpense = transactions
-      .filter((t) => t.type === "EXPENSE")
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-    totalBalance = totalIncome - totalExpense;
-    monthlySavings = totalIncome - totalExpense;
-    savingsRate = totalIncome > 0 ? ((monthlySavings / totalIncome) * 100).toFixed(1) : 0;
-    incomeCount = transactions.filter((t) => t.type === "INCOME").length;
-    expenseCount = transactions.filter((t) => t.type === "EXPENSE").length;
-  }
+  // Comparison between today and daily average
+  const todayDiff = todaySpend - dailyAverageSpend;
+  const isHigherThanAvg = todayDiff > 0;
 
   const cards = [
     {
-      title: "Total Balance",
-      amount: totalBalance,
-      icon: Wallet,
+      title: "Today's Spending",
+      amount: todaySpend,
+      icon: Flame,
+      color: "amber",
+      badgeText: todaySpend > 0 ? (isHigherThanAvg ? "Above Daily Avg" : "Under Daily Avg") : "No spend today yet",
+      badgeType: isHigherThanAvg ? "warning" : "positive",
+      subtext: `Yesterday: ${formatCurrency(yesterdaySpend)}`,
+      iconBg: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20",
+    },
+    {
+      title: "This Month's Total Spend",
+      amount: totalSpendMonth,
+      icon: Calendar,
       color: "emerald",
-      badgeText: totalBalance >= 0 ? "Positive Net" : "Deficit",
-      badgeType: totalBalance >= 0 ? "positive" : "negative",
-      subtext: "Total net funds",
+      badgeText: `${spends.length} spends logged`,
+      badgeType: "positive",
+      subtext: "Total money used this month",
       iconBg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20",
     },
     {
-      title: "Total Income",
-      amount: totalIncome,
-      icon: TrendingUp,
-      color: "teal",
-      badgeText: `${incomeCount} deposits`,
-      badgeType: "positive",
-      subtext: "Active earnings & revenues",
-      iconBg: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20",
-    },
-    {
-      title: "Total Expenses",
-      amount: totalExpense,
-      icon: TrendingDown,
-      color: "rose",
-      badgeText: `${expenseCount} transactions`,
+      title: "Daily Average Spend",
+      amount: dailyAverageSpend,
+      icon: Activity,
+      color: "cyan",
+      badgeText: "Burn pace",
       badgeType: "neutral",
-      subtext: "Total outgoing outflow",
-      iconBg: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20",
+      subtext: "Average spending per day",
+      iconBg: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20",
     },
     {
-      title: "Monthly Savings",
-      amount: monthlySavings,
-      icon: PiggyBank,
+      title: "Category Allocations",
+      amount: totalAllocated,
+      icon: WalletCards,
       color: "indigo",
-      badgeText: `${savingsRate}% saved rate`,
-      badgeType: monthlySavings >= 0 ? "positive" : "negative",
-      subtext: "Net saved this period",
+      badgeText: `${allocatedCount} allocated • ${unallocatedCount} flexible`,
+      badgeType: "positive",
+      subtext: totalAllocated > 0 ? `${formatCurrency(remainingTotalAllocated)} remaining allowance` : "Uncapped / No limits",
       iconBg: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20",
     },
   ];
@@ -80,7 +70,6 @@ export default function SummaryCards({ transactions = [], summary = null }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
       {cards.map((card, idx) => {
         const Icon = card.icon;
-        const isNegative = card.amount < 0;
 
         return (
           <Card
@@ -98,33 +87,27 @@ export default function SummaryCards({ transactions = [], summary = null }) {
               </div>
 
               <div className="mt-4">
-                <h3
-                  className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-                    isNegative ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
-                  }`}
-                >
+                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {formatCurrency(card.amount)}
                 </h3>
-              </div>
 
-              <div className="mt-3 flex items-center justify-between text-xs">
-                <span className="text-slate-400">{card.subtext}</span>
-                <span
-                  className={`inline-flex items-center gap-0.5 font-semibold px-2 py-0.5 rounded-full ${
-                    card.badgeType === "positive"
-                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-                      : isNegative
-                      ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400"
-                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                  }`}
-                >
-                  {card.badgeType === "positive" ? (
-                    <ArrowUpRight className="w-3 h-3" />
-                  ) : (
-                    <ArrowDownRight className="w-3 h-3" />
-                  )}
-                  {card.badgeText}
-                </span>
+                <div className="mt-3 flex items-center justify-between text-xs">
+                  <span
+                    className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md ${
+                      card.badgeType === "positive"
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                        : card.badgeType === "warning"
+                        ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
+                        : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    }`}
+                  >
+                    {card.badgeText}
+                  </span>
+
+                  <span className="text-slate-400 dark:text-slate-500 truncate max-w-[130px]" title={card.subtext}>
+                    {card.subtext}
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>

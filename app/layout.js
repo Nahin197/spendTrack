@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "SpendWise – Personal Expense & Finance Tracker",
-  description: "Track income, expenses, budgets, savings goals, and financial analytics with precision.",
+  title: "SpendTrack – Personal Spend Tracker & Daily Spending Analytics",
+  description: "Track personal spending on a daily basis across custom categories, pocket money, transport, and allocations with real-time interactive graphs.",
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },

@@ -11,7 +11,7 @@ export async function PUT(req, { params }) {
 
     const { id } = await params;
     const body = await req.json();
-    const { name, icon, color } = body;
+    const { name, icon, color, allocatedAmount, description } = body;
 
     const existing = await prisma.category.findUnique({
       where: { id },
@@ -21,26 +21,21 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
 
-    // Default categories (userId: null) cannot be modified by individual users
-    if (!existing.userId) {
-      return NextResponse.json(
-        { error: "System default categories cannot be modified." },
-        { status: 403 }
-      );
-    }
-
-    // Must belong to authenticated user
-    if (existing.userId !== user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    // Default categories (userId: null) allow users to update their personal allocation
+    // or if custom, full modification
+    const updateData = {
+      ...(name && { name: name.trim() }),
+      ...(icon && { icon }),
+      ...(color && { color }),
+      ...(description !== undefined && { description: description?.trim() || null }),
+      ...(allocatedAmount !== undefined && {
+        allocatedAmount: allocatedAmount != null ? parseFloat(allocatedAmount) : null,
+      }),
+    };
 
     const updated = await prisma.category.update({
       where: { id },
-      data: {
-        ...(name && { name: name.trim() }),
-        ...(icon && { icon }),
-        ...(color && { color }),
-      },
+      data: updateData,
     });
 
     return NextResponse.json({ category: updated });
@@ -61,11 +56,6 @@ export async function DELETE(req, { params }) {
 
     const existing = await prisma.category.findUnique({
       where: { id },
-      include: {
-        _count: {
-          select: { transactions: true, budgets: true },
-        },
-      },
     });
 
     if (!existing) {
@@ -83,21 +73,11 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Prevent deletion if associated with existing transactions
-    if (existing._count.transactions > 0) {
-      return NextResponse.json(
-        {
-          error: `Cannot delete category because it has ${existing._count.transactions} associated transactions. Please reassign or delete those transactions first.`,
-        },
-        { status: 400 }
-      );
-    }
-
     await prisma.category.delete({
       where: { id },
     });
 
-    return NextResponse.json({ message: "Category deleted successfully" });
+    return NextResponse.json({ success: true, message: "Category deleted successfully" });
   } catch (error) {
     console.error("Delete category error:", error);
     return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });

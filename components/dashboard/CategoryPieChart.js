@@ -9,7 +9,7 @@ const CustomTooltip = ({ active, payload }) => {
   if (active && payload && payload.length) {
     const data = payload[0];
     return (
-      <div className="bg-white dark:bg-slate-900 p-3 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 text-xs">
+      <div className="bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 text-xs">
         <div className="flex items-center gap-2 mb-1">
           <span
             className="w-3 h-3 rounded-full"
@@ -20,10 +20,10 @@ const CustomTooltip = ({ active, payload }) => {
           </span>
         </div>
         <p className="text-slate-500 dark:text-slate-400">
-          Amount: <span className="font-bold text-slate-800 dark:text-slate-100">{formatCurrency(data.value)}</span>
+          Total Spent: <span className="font-bold text-slate-800 dark:text-slate-100">{formatCurrency(data.value)}</span>
         </p>
         <p className="text-slate-400 text-[11px] mt-0.5">
-          Share: <span className="font-semibold text-emerald-600">{data.payload.percentage}%</span>
+          Share of Total: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{data.payload.percentage}%</span>
         </p>
       </div>
     );
@@ -31,21 +31,21 @@ const CustomTooltip = ({ active, payload }) => {
   return null;
 };
 
-export default function CategoryPieChart({ transactions = [] }) {
+export default function CategoryPieChart({ transactions = [], categories = [] }) {
   const [mounted, setMounted] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Compute category totals from expense transactions
-  const expenseTransactions = transactions.filter((t) => t.type === "EXPENSE");
-  const totalExpense = expenseTransactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  const totalSpend = transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
+  // Group by category name & preserve colors
   const categoryMap = {};
-  expenseTransactions.forEach((t) => {
-    const name = t.categoryName || "Other";
-    const color = t.categoryColor || "#94A3B8";
+  transactions.forEach((t) => {
+    const name = t.categoryName || t.category?.name || "Other";
+    const color = t.categoryColor || t.category?.color || "#94A3B8";
     if (!categoryMap[name]) {
       categoryMap[name] = { name, value: 0, color };
     }
@@ -54,7 +54,7 @@ export default function CategoryPieChart({ transactions = [] }) {
 
   const chartData = Object.values(categoryMap).map((cat) => ({
     ...cat,
-    percentage: totalExpense > 0 ? ((cat.value / totalExpense) * 100).toFixed(1) : 0,
+    percentage: totalSpend > 0 ? ((cat.value / totalSpend) * 100).toFixed(1) : 0,
   }));
 
   // Sort descending by amount
@@ -63,16 +63,19 @@ export default function CategoryPieChart({ transactions = [] }) {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <div>
-          <CardTitle>Expense Breakdown</CardTitle>
-          <CardDescription>Spending distribution by category</CardDescription>
+        <div className="flex items-center justify-between w-full">
+          <div>
+            <CardTitle>Category Spend Distribution</CardTitle>
+            <CardDescription>Where your money went this month</CardDescription>
+          </div>
+          <span className="text-xs font-semibold px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600 dark:text-slate-400">
+            {chartData.length} Categories
+          </span>
         </div>
-        <span className="text-xs font-semibold px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600 dark:text-slate-400">
-          {chartData.length} Categories
-        </span>
       </CardHeader>
+
       <CardContent className="flex-1 flex flex-col justify-between pt-2">
-        <div className="h-[210px] w-full">
+        <div className="h-[200px] w-full relative flex items-center justify-center">
           {mounted && chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -81,9 +84,11 @@ export default function CategoryPieChart({ transactions = [] }) {
                   cx="50%"
                   cy="50%"
                   innerRadius={55}
-                  outerRadius={85}
+                  outerRadius={80}
                   paddingAngle={3}
                   dataKey="value"
+                  onMouseEnter={(_, index) => setActiveIndex(index)}
+                  onMouseLeave={() => setActiveIndex(null)}
                 >
                   {chartData.map((entry, index) => (
                     <Cell
@@ -98,30 +103,43 @@ export default function CategoryPieChart({ transactions = [] }) {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-full flex items-center justify-center text-slate-400 text-xs">
-              No expense categories available
+            <div className="text-slate-400 text-xs text-center">
+              No spend logged yet this period.
             </div>
           )}
         </div>
 
-        {/* Category Legend List */}
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 grid grid-cols-2 gap-2 text-xs">
-          {chartData.slice(0, 6).map((item, idx) => (
-            <div key={idx} className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 truncate">
+        {/* Category breakdown pill list */}
+        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2 max-h-[160px] overflow-y-auto pr-1">
+          {chartData.slice(0, 5).map((cat, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+            >
+              <div className="flex items-center gap-2 truncate">
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: item.color }}
+                  style={{ backgroundColor: cat.color }}
                 />
-                <span className="text-slate-600 dark:text-slate-300 truncate">
-                  {item.name}
+                <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
+                  {cat.name}
                 </span>
               </div>
-              <span className="font-semibold text-slate-800 dark:text-slate-200 text-[11px] shrink-0">
-                {item.percentage}%
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-bold text-slate-900 dark:text-slate-100">
+                  {formatCurrency(cat.value)}
+                </span>
+                <span className="text-slate-400 text-[10px] w-9 text-right font-semibold">
+                  {cat.percentage}%
+                </span>
+              </div>
             </div>
           ))}
+          {chartData.length > 5 && (
+            <p className="text-[11px] text-center text-slate-400 pt-1">
+              +{chartData.length - 5} more categories
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
