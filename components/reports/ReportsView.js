@@ -278,42 +278,45 @@ export default function ReportsView({
         </Card>
       </div>
 
-      {/* Main View Switcher Tabs */}
-      <div className="flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 max-w-xl">
+      {/* Main View Switcher Tabs (Responsive grid on mobile, 3-column on desktop) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 max-w-2xl w-full">
         <button
+          type="button"
           onClick={() => setActiveTab("daily-graphs")}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
             activeTab === "daily-graphs"
               ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
           }`}
         >
-          <TrendingUp className="w-3.5 h-3.5" />
-          <span>Daily Spending of Each Category</span>
+          <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Daily Category Graphs</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("monthly-trend")}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
             activeTab === "monthly-trend"
               ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
           }`}
         >
-          <BarChart3 className="w-3.5 h-3.5" />
-          <span>Monthly Trend (12M)</span>
+          <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Monthly Trend (12M)</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("category-breakdown")}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
             activeTab === "category-breakdown"
               ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
           }`}
         >
-          <PieIcon className="w-3.5 h-3.5" />
-          <span>Category Share</span>
+          <PieIcon className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Category Share</span>
         </button>
       </div>
 
@@ -516,26 +519,28 @@ export default function ReportsView({
 
           {/* Export Filters & Button */}
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-            <input
-              type="date"
-              value={exportStartDate}
-              onChange={(e) => setExportStartDate(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none"
-              title="Start Date"
-            />
-            <span className="text-slate-400 text-xs">to</span>
-            <input
-              type="date"
-              value={exportEndDate}
-              onChange={(e) => setExportEndDate(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none"
-              title="End Date"
-            />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <input
+                type="date"
+                value={exportStartDate}
+                onChange={(e) => setExportStartDate(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36"
+                title="Start Date"
+              />
+              <span className="text-slate-400 text-xs shrink-0">to</span>
+              <input
+                type="date"
+                value={exportEndDate}
+                onChange={(e) => setExportEndDate(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36"
+                title="End Date"
+              />
+            </div>
 
             <select
               value={exportCategoryId}
               onChange={(e) => setExportCategoryId(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none cursor-pointer"
             >
               <option value="">All Categories</option>
               {categories.map((c) => (
@@ -550,7 +555,7 @@ export default function ReportsView({
               loading={isExporting}
               icon={Download}
               variant="primary"
-              className="shadow-sm shadow-emerald-600/30 font-semibold"
+              className="w-full sm:w-auto shadow-sm shadow-emerald-600/30 font-semibold"
             >
               Export CSV
             </Button>

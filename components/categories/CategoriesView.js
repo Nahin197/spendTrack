@@ -229,10 +229,11 @@ export default function CategoriesView({
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 max-w-md">
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 max-w-md w-full">
         <button
+          type="button"
           onClick={() => setFilterType("ALL")}
-          className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`py-1.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center truncate ${
             filterType === "ALL"
               ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -241,8 +242,9 @@ export default function CategoriesView({
           All ({categories.length})
         </button>
         <button
+          type="button"
           onClick={() => setFilterType("ALLOCATED")}
-          className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`py-1.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center truncate ${
             filterType === "ALLOCATED"
               ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -251,8 +253,9 @@ export default function CategoriesView({
           Allocated ({enrichedCategories.filter((c) => c.hasAllocation).length})
         </button>
         <button
+          type="button"
           onClick={() => setFilterType("FLEXIBLE")}
-          className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`py-1.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center truncate ${
             filterType === "FLEXIBLE"
               ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -261,8 +264,9 @@ export default function CategoriesView({
           Flexible ({enrichedCategories.filter((c) => !c.hasAllocation).length})
         </button>
         <button
+          type="button"
           onClick={() => setFilterType("CUSTOM")}
-          className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`py-1.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center truncate ${
             filterType === "CUSTOM"
               ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"

@@ -65,11 +65,11 @@ export default function RecentTransactions({
               return (
                 <div
                   key={sp.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors border border-transparent hover:border-slate-100 dark:hover:border-slate-800"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors border border-transparent hover:border-slate-100 dark:hover:border-slate-800 gap-2 min-w-0"
                 >
-                  <div className="flex items-center gap-3 truncate">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 truncate">
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
                       style={{
                         backgroundColor: `${catColor}15`,
                         color: catColor,
@@ -79,27 +79,27 @@ export default function RecentTransactions({
                       <PaymentIcon method={sp.paymentMethod} />
                     </div>
 
-                    <div className="truncate">
+                    <div className="min-w-0 flex-1 truncate">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {sp.title}
                       </p>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 text-[11px] text-slate-400 truncate">
                         <span
-                          className="font-semibold"
+                          className="font-semibold shrink-0"
                           style={{ color: catColor }}
                         >
                           {catName}
                         </span>
-                        <span>•</span>
-                        <span>{formatDate(sp.date)}</span>
-                        <span>•</span>
-                        <span>{sp.paymentMethod}</span>
+                        <span className="shrink-0">•</span>
+                        <span className="shrink-0">{formatDate(sp.date)}</span>
+                        <span className="shrink-0">•</span>
+                        <span className="truncate">{sp.paymentMethod}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  <div className="text-right shrink-0 pl-1">
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
                       {formatCurrency(sp.amount)}
                     </span>
                   </div>

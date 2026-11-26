@@ -148,11 +148,12 @@ export default function CategoryGraphsView({
         </div>
 
         {/* View Mode Switcher */}
-        <div className="flex items-center gap-2">
-          <div className="flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-bold">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-bold w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => setViewMode("all-grid")}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 viewMode === "all-grid"
                   ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
@@ -162,15 +163,16 @@ export default function CategoryGraphsView({
               <span>All Categories Grid</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("single-focus")}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 viewMode === "single-focus"
                   ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Single Category Focus</span>
+              <span>Single Focus</span>
             </button>
           </div>
 
@@ -179,6 +181,7 @@ export default function CategoryGraphsView({
               variant="primary"
               icon={Plus}
               onClick={() => onOpenAddSpendWithCategory(selectedCategory.id)}
+              className="w-full sm:w-auto text-xs"
             >
               + Log Spend
             </Button>
@@ -296,44 +299,45 @@ export default function CategoryGraphsView({
 
               {/* KPI metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Total Spent</span>
-                  <p className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 overflow-hidden">
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase truncate block">Total Spent</span>
+                  <p className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1 truncate" title={formatCurrency(totalSpent)}>
                     {formatCurrency(totalSpent)}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">{catSpends.length} spends logged</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">{catSpends.length} spends logged</p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Allocated Allowance</span>
-                  <p className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 overflow-hidden">
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase truncate block">Allocated Allowance</span>
+                  <p className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1 truncate" title={hasAllocation ? formatCurrency(allocated) : "Flexible"}>
                     {hasAllocation ? formatCurrency(allocated) : "Flexible"}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">
                     {hasAllocation ? "Monthly budget" : "No cap"}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Remaining Money</span>
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 overflow-hidden">
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase truncate block">Remaining Money</span>
                   <p
-                    className={`text-xl sm:text-2xl font-extrabold mt-1 ${
+                    className={`text-lg sm:text-2xl font-extrabold mt-1 truncate ${
                       isOver ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
                     }`}
+                    title={hasAllocation ? formatCurrency(Math.max(0, remaining)) : "Unlimited"}
                   >
                     {hasAllocation ? formatCurrency(Math.max(0, remaining)) : "Unlimited"}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">
                     {hasAllocation ? (isOver ? "Over allocation" : "Available to spend") : "Track freely"}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Daily Average</span>
-                  <p className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 overflow-hidden">
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase truncate block">Daily Average</span>
+                  <p className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1 truncate" title={formatCurrency(dailyAvg)}>
                     {formatCurrency(dailyAvg)}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">Average spent per day</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">Average spent per day</p>
                 </div>
               </div>
 

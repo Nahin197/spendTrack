@@ -262,19 +262,19 @@ export default function CategoryDailyGraphsGrid({
                   </div>
 
                   {/* Financial Metrics Row */}
-                  <div className="mt-3 flex items-baseline justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">
-                    <div>
-                      <span className="text-[11px] text-slate-400">Total Spent</span>
-                      <p className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  <div className="mt-3 flex items-baseline justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60 min-w-0 gap-2">
+                    <div className="min-w-0 flex-1 truncate">
+                      <span className="text-[11px] text-slate-400 block truncate">Total Spent</span>
+                      <p className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate" title={formatCurrency(cat.totalSpent)}>
                         {formatCurrency(cat.totalSpent)}
                       </p>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-[11px] text-slate-400">
+                    <div className="text-right min-w-0 shrink-0">
+                      <span className="text-[11px] text-slate-400 block truncate">
                         {cat.hasAllocation ? "Allocated Allowance" : "Allocation Limit"}
                       </span>
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
                         {cat.hasAllocation ? formatCurrency(cat.allocated) : "No limit"}
                       </p>
                     </div>

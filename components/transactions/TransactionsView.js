@@ -328,12 +328,12 @@ export default function TransactionsView({
                   return (
                     <div
                       key={sp.id}
-                      className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all"
+                      className="flex items-center justify-between p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all gap-2 min-w-0"
                     >
                       {/* Left: Icon and Details */}
-                      <div className="flex items-center gap-3.5 truncate">
+                      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 truncate">
                         <div
-                          className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-xs"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-xs"
                           style={{
                             backgroundColor: `${catColor}15`,
                             color: catColor,
@@ -343,23 +343,23 @@ export default function TransactionsView({
                           <PaymentIcon method={sp.paymentMethod} />
                         </div>
 
-                        <div className="truncate">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        <div className="min-w-0 flex-1 truncate">
+                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                             {sp.title}
                           </h4>
-                          <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
+                          <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 text-[11px] sm:text-xs text-slate-400 truncate">
                             <span
-                              className="font-semibold"
+                              className="font-semibold shrink-0"
                               style={{ color: catColor }}
                             >
                               {catName}
                             </span>
-                            <span>•</span>
-                            <span>{sp.paymentMethod}</span>
+                            <span className="shrink-0">•</span>
+                            <span className="shrink-0">{sp.paymentMethod}</span>
                             {sp.note && (
                               <>
-                                <span>•</span>
-                                <span className="italic truncate max-w-[200px]">"{sp.note}"</span>
+                                <span className="shrink-0">•</span>
+                                <span className="italic truncate max-w-[120px] sm:max-w-[200px]">"{sp.note}"</span>
                               </>
                             )}
                           </div>
@@ -367,23 +367,25 @@ export default function TransactionsView({
                       </div>
 
                       {/* Right: Amount and Actions */}
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white whitespace-nowrap">
                           {formatCurrency(sp.amount)}
                         </span>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 sm:gap-1">
                           <button
+                            type="button"
                             onClick={() => handleEditClick(sp)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             title="Edit Spend"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => handleDeleteClick(sp.id, sp.title)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                             title="Delete Spend"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
