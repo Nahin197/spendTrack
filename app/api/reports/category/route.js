@@ -12,11 +12,9 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
-    const type = (searchParams.get("type") || "EXPENSE").toUpperCase();
 
     const where = {
       userId: user.id,
-      type,
     };
 
     if (startDate || endDate) {
@@ -50,26 +48,32 @@ export async function GET(req) {
     const items = grouped.map((g) => {
       const totalAmount = Number(g._sum.amount || 0);
       grandTotal += totalAmount;
-      const cat = categoryMap[g.categoryId] || { name: "Other", color: "#94A3B8", icon: "Tag" };
+      const cat = categoryMap[g.categoryId] || { name: "Other", color: "#94A3B8", icon: "Coins" };
 
       return {
         categoryId: g.categoryId,
         name: cat.name,
         color: cat.color,
         icon: cat.icon,
+        allocatedAmount: cat.allocatedAmount ? Number(cat.allocatedAmount) : null,
         totalAmount,
-        transactionCount: g._count.id,
+        transactionCount: g._count?.id || 0,
       };
     });
 
-    const results = items
-      .map((item) => ({
-        ...item,
-        percentage: grandTotal > 0 ? Number(((item.totalAmount / grandTotal) * 100).toFixed(1)) : 0,
-      }))
-      .sort((a, b) => b.totalAmount - a.totalAmount);
+    const categoriesWithPercent = items.map((item) => ({
+      ...item,
+      percentage: grandTotal > 0 ? Number(((item.totalAmount / grandTotal) * 100).toFixed(1)) : 0,
+      dailyAverage: Number((item.totalAmount / 26).toFixed(2)),
+    }));
 
-    return NextResponse.json({ grandTotal, categories: results });
+    categoriesWithPercent.sort((a, b) => b.totalAmount - a.totalAmount);
+
+    return NextResponse.json({
+      categories: categoriesWithPercent,
+      grandTotal,
+      categoryCount: items.length,
+    });
   } catch (error) {
     if (error?.digest) throw error;
     console.error("Category report error:", error);

@@ -288,7 +288,9 @@ export default function DashboardClient() {
             />
           )}
 
-          {activeTab === "reports" && <ReportsView />}
+          {activeTab === "reports" && (
+            <ReportsView categories={categories} transactions={transactions} />
+          )}
 
           {activeTab === "settings" && <SettingsView showToast={showToast} />}
         </main>

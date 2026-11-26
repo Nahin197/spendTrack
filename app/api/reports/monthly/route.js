@@ -20,7 +20,7 @@ export async function GET(req) {
     const yearStart = new Date(year, 0, 1);
     const yearEnd = new Date(year, 11, 31, 23, 59, 59, 999);
 
-    // Single indexed query for the entire year instead of 36 sequential database roundtrips
+    // Single indexed query for the entire year
     const transactions = await prisma.transaction.findMany({
       where: {
         userId: user.id,
@@ -33,32 +33,31 @@ export async function GET(req) {
       },
     });
 
-    // In-memory bucketing into 12 months (sub-millisecond execution)
+    // In-memory bucketing into 12 months
     const monthlyData = monthNames.map((monthName, m) => {
       const mStart = new Date(year, m, 1).getTime();
       const mEnd = new Date(year, m + 1, 0, 23, 59, 59, 999).getTime();
+      const daysInThisMonth = new Date(year, m + 1, 0).getDate();
 
-      let income = 0;
-      let expense = 0;
+      let totalSpend = 0;
       let count = 0;
 
       for (const tx of transactions) {
         const txTime = new Date(tx.date).getTime();
         if (txTime >= mStart && txTime <= mEnd) {
           count++;
-          const amt = Number(tx.amount || 0);
-          if (tx.type === "INCOME") income += amt;
-          else if (tx.type === "EXPENSE") expense += amt;
+          totalSpend += Number(tx.amount || 0);
         }
       }
 
       return {
         month: m + 1,
-        monthName,
+        monthName: monthName.slice(0, 3),
+        fullMonthName: monthName,
         year,
-        income,
-        expense,
-        savings: income - expense,
+        spend: totalSpend,
+        expense: totalSpend,
+        dailyAverage: daysInThisMonth > 0 ? totalSpend / daysInThisMonth : 0,
         transactionCount: count,
       };
     });
