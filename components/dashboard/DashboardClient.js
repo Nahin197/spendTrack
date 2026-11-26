@@ -229,6 +229,10 @@ export default function DashboardClient() {
                   <CategoryPieChart
                     transactions={transactions}
                     categories={categories}
+                    onOpenAddModal={() => {
+                      setPreselectedCategoryId(null);
+                      setIsAddModalOpen(true);
+                    }}
                   />
                 </div>
               </div>
