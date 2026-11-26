@@ -14,19 +14,25 @@ export async function GET(req) {
     const month = parseInt(searchParams.get("month") || (now.getMonth() + 1).toString(), 10);
     const year = parseInt(searchParams.get("year") || now.getFullYear().toString(), 10);
 
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const startOfMonth = new Date(Date.UTC(year, month - 1, 1));
+    const endOfMonth = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysPassed = Math.min(daysInMonth, now.getDate());
 
-    // Compute all-time totals and current month totals concurrently in 2 grouped queries
-    const [allTimeSums, monthlySums] = await Promise.all([
-      prisma.transaction.groupBy({
-        by: ["type"],
+    const startOfToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0));
+    const endOfToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
+
+    // Parallel aggregate queries
+    const [allTimeAgg, monthlyAgg, todayAgg, categories] = await Promise.all([
+      // All-time spend
+      prisma.transaction.aggregate({
         where: { userId: user.id },
         _sum: { amount: true },
         _count: { _all: true },
       }),
-      prisma.transaction.groupBy({
-        by: ["type"],
+
+      // Current month spend
+      prisma.transaction.aggregate({
         where: {
           userId: user.id,
           date: { gte: startOfMonth, lte: endOfMonth },
@@ -34,44 +40,58 @@ export async function GET(req) {
         _sum: { amount: true },
         _count: { _all: true },
       }),
+
+      // Today's spend
+      prisma.transaction.aggregate({
+        where: {
+          userId: user.id,
+          date: { gte: startOfToday, lte: endOfToday },
+        },
+        _sum: { amount: true },
+      }),
+
+      // Categories and allocated money
+      prisma.category.findMany({
+        where: {
+          OR: [{ userId: user.id }, { userId: null }],
+        },
+        select: { id: true, allocatedAmount: true },
+      }),
     ]);
 
-    let totalIncome = 0;
-    let totalExpense = 0;
-    let totalCount = 0;
-    for (const item of allTimeSums) {
-      if (item.type === "INCOME") totalIncome = Number(item._sum.amount || 0);
-      if (item.type === "EXPENSE") totalExpense = Number(item._sum.amount || 0);
-      totalCount += item._count?._all || 0;
-    }
-    const totalBalance = totalIncome - totalExpense;
+    const allTimeSpend = Number(allTimeAgg._sum.amount || 0);
+    const totalTransactions = allTimeAgg._count?._all || 0;
 
-    let currentMonthIncome = 0;
-    let currentMonthExpense = 0;
-    let txCounts = 0;
-    for (const item of monthlySums) {
-      if (item.type === "INCOME") currentMonthIncome = Number(item._sum.amount || 0);
-      if (item.type === "EXPENSE") currentMonthExpense = Number(item._sum.amount || 0);
-      txCounts += item._count?._all || 0;
-    }
-    const monthlySavings = currentMonthIncome - currentMonthExpense;
-    const savingsRate =
-      currentMonthIncome > 0
-        ? Number(((monthlySavings / currentMonthIncome) * 100).toFixed(1))
-        : 0;
+    const monthlySpend = Number(monthlyAgg._sum.amount || 0);
+    const monthlyTransactionCount = monthlyAgg._count?._all || 0;
+
+    const todaySpend = Number(todayAgg._sum.amount || 0);
+    const dailyAverageSpend = daysPassed > 0 ? monthlySpend / daysPassed : 0;
+
+    let totalAllocated = 0;
+    let allocatedCount = 0;
+    categories.forEach((c) => {
+      if (c.allocatedAmount && Number(c.allocatedAmount) > 0) {
+        totalAllocated += Number(c.allocatedAmount);
+        allocatedCount++;
+      }
+    });
+
+    const remainingAllocated = Math.max(0, totalAllocated - monthlySpend);
 
     return NextResponse.json({
       period: { month, year },
       summary: {
-        totalBalance,
-        totalIncome,
-        totalExpense,
-        monthlyIncome: currentMonthIncome,
-        monthlyExpense: currentMonthExpense,
-        monthlySavings,
-        savingsRate,
-        transactionCount: txCounts,
-        totalTransactions: totalCount,
+        allTimeSpend,
+        monthlySpend,
+        todaySpend,
+        dailyAverageSpend,
+        totalAllocated,
+        remainingAllocated,
+        allocatedCount,
+        unallocatedCount: categories.length - allocatedCount,
+        monthlyTransactionCount,
+        totalTransactions,
       },
     });
   } catch (error) {
