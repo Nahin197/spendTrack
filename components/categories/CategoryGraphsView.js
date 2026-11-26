@@ -91,22 +91,39 @@ export default function CategoryGraphsView({
       ? Math.min(100, Math.round((totalSpent / allocated) * 100))
       : null;
   const isOver = hasAllocation && totalSpent > allocated;
-  const dailyAvg = totalSpent / 26;
+  const today = new Date();
+  const daysPassed = Math.max(1, today.getDate());
+  const dailyAvg = totalSpent / daysPassed;
 
-  // 26 days of daily spend in selected category
+  // Daily spend in selected category
   const dailyData = useMemo(() => {
     const list = [];
-    for (let day = 1; day <= 26; day++) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const daysInMonth = new Date(y, now.getMonth() + 1, 0).getDate();
+    const currentDay = now.getDate();
+    const monthShort = now.toLocaleString("en-US", { month: "short" });
+
+    for (let day = 1; day <= daysInMonth; day++) {
       const dayPadded = String(day).padStart(2, "0");
-      const dateStr = `2026-11-${dayPadded}`;
-      const daySpends = catSpends.filter((s) => s.date && s.date.slice(0, 10) === dateStr);
+      const dateStr = `${y}-${m}-${dayPadded}`;
+      const daySpends = catSpends.filter((s) => {
+        if (!s.date) return false;
+        const dt = new Date(s.date);
+        const sy = dt.getFullYear();
+        const sm = String(dt.getMonth() + 1).padStart(2, "0");
+        const sd = String(dt.getDate()).padStart(2, "0");
+        const localKey = `${sy}-${sm}-${sd}`;
+        return localKey === dateStr || s.date.slice(0, 10) === dateStr;
+      });
       const amount = daySpends.reduce((sum, s) => sum + Number(s.amount || 0), 0);
 
       list.push({
         day,
-        label: `Nov ${day}`,
-        shortDate: `${day} Nov`,
-        amount,
+        label: `${monthShort} ${day}`,
+        shortDate: `${day} ${monthShort}`,
+        amount: day > currentDay ? null : amount,
         count: daySpends.length,
       });
     }

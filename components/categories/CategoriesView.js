@@ -80,17 +80,34 @@ export default function CategoriesView({
           ? Math.min(100, Math.round((totalSpent / allocated) * 100))
           : null;
       const isOver = hasAllocation && totalSpent > allocated;
-      const dailyAvg = totalSpent / 26;
+      const today = new Date();
+      const daysPassed = Math.max(1, today.getDate());
+      const dailyAvg = totalSpent / daysPassed;
 
-      // 7-day mini trend
+      // Dynamic 7-day mini trend ending today
       const miniDays = [];
-      ["20", "21", "22", "23", "24", "25", "26"].forEach((d) => {
-        const dateStr = `2026-11-${d}`;
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
+
         const daySum = catSpends
-          .filter((t) => t.date && t.date.slice(0, 10) === dateStr)
+          .filter((t) => {
+            if (!t.date) return false;
+            const td = new Date(t.date);
+            const ty = td.getFullYear();
+            const tm = String(td.getMonth() + 1).padStart(2, "0");
+            const tday = String(td.getDate()).padStart(2, "0");
+            const tDateStr = `${ty}-${tm}-${tday}`;
+            return tDateStr === dateStr || t.date.slice(0, 10) === dateStr;
+          })
           .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-        miniDays.push({ day: d, amount: daySum });
-      });
+
+        miniDays.push({ day, amount: daySum });
+      }
       const maxMini = Math.max(...miniDays.map((m) => m.amount), 1);
 
       return {

@@ -51,19 +51,34 @@ export default function CategoryAllocationCards({
       const hasAllocation = allocated !== null;
       const remaining = hasAllocation ? allocated - totalSpent : null;
       const percentUsed = hasAllocation && allocated > 0 ? Math.min(100, Math.round((totalSpent / allocated) * 100)) : null;
-      const isOver = hasAllocation && totalSpent > allocated;
-      const dailyAvg = totalSpent / 26; // days passed
+      const today = new Date();
+      const daysPassed = Math.max(1, today.getDate());
+      const dailyAvg = totalSpent / daysPassed;
 
-      // Generate last 7 days mini bar data for this category
+      // Generate last 7 days mini bar data ending today
       const miniDays = [];
-      const days = ["20", "21", "22", "23", "24", "25", "26"];
-      days.forEach((d) => {
-        const dateStr = `2026-11-${d}`;
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
+
         const daySum = catSpends
-          .filter((t) => t.date && t.date.slice(0, 10) === dateStr)
+          .filter((t) => {
+            if (!t.date) return false;
+            const dt = new Date(t.date);
+            const dy = dt.getFullYear();
+            const dm = String(dt.getMonth() + 1).padStart(2, "0");
+            const dday = String(dt.getDate()).padStart(2, "0");
+            const tDateStr = `${dy}-${dm}-${dday}`;
+            return tDateStr === dateStr || t.date.slice(0, 10) === dateStr;
+          })
           .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-        miniDays.push({ day: d, amount: daySum });
-      });
+
+        miniDays.push({ day, amount: daySum });
+      }
 
       const maxMini = Math.max(...miniDays.map((m) => m.amount), 1);
 

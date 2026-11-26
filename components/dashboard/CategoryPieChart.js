@@ -52,28 +52,49 @@ export default function CategoryPieChart({
 
   // Filter transactions based on selected timeframe
   const filteredTransactions = useMemo(() => {
-    const todayStr = "2026-11-26"; // Current demo reference date
-    const sevenDaysAgoStr = "2026-11-20";
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, "0");
+    const d = String(today.getDate()).padStart(2, "0");
+    const todayStr = `${y}-${m}-${d}`;
+    const currentMonthStr = `${y}-${m}`;
+
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(today.getDate() - 6);
+    const sy = sevenDaysAgo.getFullYear();
+    const sm = String(sevenDaysAgo.getMonth() + 1).padStart(2, "0");
+    const sd = String(sevenDaysAgo.getDate()).padStart(2, "0");
+    const sevenDaysAgoStr = `${sy}-${sm}-${sd}`;
+
+    const extractKey = (dateStr) => {
+      if (!dateStr) return "";
+      const dt = new Date(dateStr);
+      if (isNaN(dt.getTime())) return dateStr.slice(0, 10);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    };
 
     if (timeframe === "daily") {
-      return transactions.filter(
-        (t) => t.date && t.date.slice(0, 10) === todayStr
-      );
+      return transactions.filter((t) => {
+        if (!t.date) return false;
+        const key = extractKey(t.date);
+        return key === todayStr || t.date.slice(0, 10) === todayStr;
+      });
     }
 
     if (timeframe === "7d") {
-      return transactions.filter(
-        (t) =>
-          t.date &&
-          t.date.slice(0, 10) >= sevenDaysAgoStr &&
-          t.date.slice(0, 10) <= todayStr
-      );
+      return transactions.filter((t) => {
+        if (!t.date) return false;
+        const key = extractKey(t.date);
+        return (key >= sevenDaysAgoStr && key <= todayStr) || (t.date.slice(0, 10) >= sevenDaysAgoStr && t.date.slice(0, 10) <= todayStr);
+      });
     }
 
-    // Default: monthly (e.g. 2026-11)
-    return transactions.filter(
-      (t) => !t.date || t.date.slice(0, 7) === "2026-11"
-    );
+    // Default: monthly
+    return transactions.filter((t) => {
+      if (!t.date) return true;
+      const key = extractKey(t.date);
+      return key.slice(0, 7) === currentMonthStr || t.date.slice(0, 7) === currentMonthStr;
+    });
   }, [transactions, timeframe]);
 
   const totalSpend = useMemo(() => {

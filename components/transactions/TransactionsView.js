@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
+import { formatCurrency, formatDate, formatTime, toLocalDateString } from "@/lib/utils";
 import { PAYMENT_METHODS } from "@/lib/mock-data";
 import EditTransactionModal from "./EditTransactionModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -111,11 +111,17 @@ export default function TransactionsView({
       });
   }, [transactions, search, categoryId, paymentMethod, startDate, endDate, sortBy, sortOrder]);
 
-  // Group filtered transactions by Day (e.g. "2026-11-26")
+  // Group filtered transactions by Day (e.g. "2026-11-27")
   const groupedByDay = useMemo(() => {
+    const today = new Date();
+    const todayStr = toLocalDateString(today);
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayStr = toLocalDateString(yesterday);
+
     const map = new Map();
     filteredTransactions.forEach((t) => {
-      const dateKey = t.date ? t.date.slice(0, 10) : "Other";
+      const dateKey = t.date ? toLocalDateString(t.date) || t.date.slice(0, 10) : "Other";
       if (!map.has(dateKey)) {
         map.set(dateKey, []);
       }
@@ -125,8 +131,8 @@ export default function TransactionsView({
     return Array.from(map.entries()).map(([dateKey, items]) => {
       const dayTotal = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
       let dayLabel = formatDate(dateKey);
-      if (dateKey === "2026-11-26") dayLabel = "Today • " + dayLabel;
-      else if (dateKey === "2026-11-25") dayLabel = "Yesterday • " + dayLabel;
+      if (dateKey === todayStr) dayLabel = "Today • " + dayLabel;
+      else if (dateKey === yesterdayStr) dayLabel = "Yesterday • " + dayLabel;
 
       return {
         dateKey,

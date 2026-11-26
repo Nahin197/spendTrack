@@ -75,8 +75,7 @@ export function AuthProvider({ children }) {
     try {
       localStorage.setItem("spendwise_user", JSON.stringify(data.user));
     } catch {}
-    router.push("/");
-    router.refresh();
+    window.location.href = "/";
     return data.user;
   };
 
@@ -97,8 +96,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem("spendwise_user", JSON.stringify(data.user));
     } catch {}
     if (autoRedirect) {
-      router.push("/");
-      router.refresh();
+      window.location.href = "/";
     }
     return data.user;
   };
@@ -114,8 +112,7 @@ export function AuthProvider({ children }) {
         localStorage.removeItem("spendwise_user");
         sessionStorage.clear();
       } catch {}
-      router.push("/login");
-      router.refresh();
+      window.location.href = "/login";
     }
   };
 

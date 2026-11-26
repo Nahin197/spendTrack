@@ -79,7 +79,11 @@ export default function CategoryDailyGraphsGrid({
   const [yearStr, monthStr] = selectedMonth.split("-");
   const year = parseInt(yearStr, 10);
   const month = parseInt(monthStr, 10);
-  const daysInMonth = 26; // Nov 1 to 26 active reference
+  const totalDays = new Date(year, month, 0).getDate();
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === year && (today.getMonth() + 1) === month;
+  const currentDay = isCurrentMonth ? today.getDate() : totalDays;
+  const shortMonth = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "short" });
 
   // Compute daily spend history for each category
   const categoryGraphsData = useMemo(() => {
@@ -99,23 +103,29 @@ export default function CategoryDailyGraphsGrid({
           ? Math.min(100, Math.round((totalSpent / allocated) * 100))
           : null;
       const isOver = hasAllocation && totalSpent > allocated;
-      const dailyAvg = totalSpent / daysInMonth;
+      const dailyAvg = totalSpent / Math.max(1, currentDay);
 
-      // Generate day-by-day array for chart (days 1 to 26)
+      // Generate day-by-day array for chart
       const dailyPoints = [];
-      for (let day = 1; day <= daysInMonth; day++) {
+      for (let day = 1; day <= totalDays; day++) {
         const dayPadded = String(day).padStart(2, "0");
         const dateStr = `${yearStr}-${monthStr}-${dayPadded}`;
-        const daySpends = catSpends.filter(
-          (t) => t.date && t.date.slice(0, 10) === dateStr
-        );
+        const daySpends = catSpends.filter((t) => {
+          if (!t.date) return false;
+          const dt = new Date(t.date);
+          const sy = dt.getFullYear();
+          const sm = String(dt.getMonth() + 1).padStart(2, "0");
+          const sd = String(dt.getDate()).padStart(2, "0");
+          const localKey = `${sy}-${sm}-${sd}`;
+          return localKey === dateStr || t.date.slice(0, 10) === dateStr;
+        });
         const dayAmount = daySpends.reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
         dailyPoints.push({
           day,
-          label: `Nov ${day}`,
+          label: `${shortMonth} ${day}`,
           shortDate: `${day}`,
-          amount: dayAmount,
+          amount: isCurrentMonth && day > currentDay ? null : dayAmount,
           count: daySpends.length,
         });
       }

@@ -84,14 +84,19 @@ export default function DashboardClient() {
     }
   }, [selectedMonth]);
 
+  const prevUserIdRef = useRef(null);
+
   useEffect(() => {
     if (user) {
-      if (user.email !== "demo@spendtrack.io") {
+      if (prevUserIdRef.current && prevUserIdRef.current !== user.id) {
+        // User account switched - cleanly reset data for the new account
         setTransactions([]);
+        setCategories(DEFAULT_CATEGORIES);
       }
+      prevUserIdRef.current = user.id;
       loadDashboardData();
     }
-  }, [user, selectedMonth, loadDashboardData]);
+  }, [user?.id, selectedMonth, loadDashboardData]);
 
   // Instant optimistic spend addition
   const handleAddSpendSuccess = (newSpend) => {
