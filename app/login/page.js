@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  Wallet,
+  Coins,
   ArrowRight,
   AlertCircle,
   Sun,
@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Star,
-  ArrowUpRight,
+  Flame,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -59,7 +59,7 @@ export default function LoginPage() {
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-600/25 group-hover:scale-105 transition-transform">
-              <Wallet className="w-5 h-5" />
+              <Coins className="w-5 h-5" />
             </div>
             <div>
               <span className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-none block">
@@ -174,8 +174,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ================= RIGHT COLUMN: ANIMATED COVER SHOWCASE ================= */}
-      <div className="hidden lg:flex lg:col-span-7 xl:col-span-7 relative bg-[#060c18] overflow-hidden flex-col justify-between p-12 xl:p-16 border-l border-slate-800/80 text-white select-none">
+      {/* ================= RIGHT COLUMN: ANIMATED 3D COVER SHOWCASE ================= */}
+      <div className="hidden lg:flex lg:col-span-7 xl:col-span-7 relative bg-[#060c18] overflow-hidden flex-col justify-between p-10 xl:p-14 border-l border-slate-800/80 text-white select-none">
         {/* Glowing Background Mesh & Animated Orbs */}
         <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-emerald-500/15 rounded-full blur-[130px] pointer-events-none animate-pulse-glow" />
         <div className="absolute bottom-0 left-0 w-[550px] h-[550px] bg-teal-500/10 rounded-full blur-[140px] pointer-events-none animate-pulse-glow [animation-delay:4s]" />
@@ -192,129 +192,60 @@ export default function LoginPage() {
 
           <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Bank-grade security</span>
+            <span>Neon Cloud PostgreSQL</span>
           </div>
         </div>
 
-        {/* Center Animated Interactive Showcase Cards */}
-        <div className="relative z-10 my-auto py-10 max-w-lg mx-auto w-full">
-          {/* Floating Badge 1: Net Savings Alert (Top Right) */}
-          <div className="absolute -top-6 -right-6 z-20 animate-float-slow">
-            <div className="bg-slate-900/90 backdrop-blur-xl border border-emerald-500/30 rounded-2xl p-3.5 shadow-2xl shadow-emerald-950/50 flex items-center gap-3">
+        {/* Center Animated Interactive Showcase with 3D Hero Art */}
+        <div className="relative z-10 my-auto py-6 max-w-lg mx-auto w-full">
+          {/* Floating Badge 1: Daily Spend Alert (Top Right) */}
+          <div className="absolute -top-4 -right-4 z-20 animate-float-slow">
+            <div className="bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 rounded-2xl p-3 shadow-2xl shadow-emerald-950/60 flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
-                <TrendingUp className="w-4 h-4" />
+                <Flame className="w-4 h-4" />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                  Monthly Surplus
+                  Daily Spend Tracking
                 </p>
-                <p className="text-xs font-extrabold text-white">+$3,850.00 Saved</p>
+                <p className="text-xs font-extrabold text-white">Today: ৳1,180.00</p>
               </div>
             </div>
           </div>
 
-          {/* Floating Badge 2: Budget Safeguard (Bottom Left) */}
-          <div className="absolute -bottom-8 -left-6 z-20 animate-float-delayed">
-            <div className="bg-slate-900/90 backdrop-blur-xl border border-teal-500/30 rounded-2xl p-3.5 shadow-2xl shadow-teal-950/50 flex items-center gap-3">
+          {/* Floating Badge 2: Category Allocation Status (Bottom Left) */}
+          <div className="absolute -bottom-4 -left-4 z-20 animate-float-delayed">
+            <div className="bg-slate-900/95 backdrop-blur-xl border border-teal-500/40 rounded-2xl p-3 shadow-2xl shadow-teal-950/60 flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center border border-teal-500/30">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
-                  Budget Safeguard
+                  Category Allocations
                 </p>
-                <p className="text-xs font-extrabold text-white">100% Within Safe Limits</p>
+                <p className="text-xs font-extrabold text-white">Pocket Money & Transport</p>
               </div>
             </div>
           </div>
 
-          {/* Main Glassmorphic Dashboard Card */}
-          <div className="relative bg-slate-900/70 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-emerald-950/60 hover:border-emerald-500/40 transition-all duration-300">
-            {/* Card Header */}
-            <div className="flex items-center justify-between pb-5 border-b border-white/10">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/30">
-                  <Wallet className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white tracking-tight">
-                    Total Net Wealth
-                  </h3>
-                  <p className="text-[11px] text-slate-400">All accounts synchronized</p>
-                </div>
+          {/* Main 3D Hero Art Frame */}
+          <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl shadow-emerald-950/80 group bg-slate-900/90">
+            <img
+              src="/images/auth-login.jpg"
+              alt="SpendTrack Daily Spend Analytics Interface"
+              className="w-full h-[370px] object-cover object-center transform group-hover:scale-103 transition-transform duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#060c18] via-[#060c18]/40 to-transparent flex flex-col justify-end p-6">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold w-fit mb-2 backdrop-blur-md">
+                <Sparkles className="w-3 h-3 text-emerald-400" />
+                <span>Interactive Spend Timeline</span>
               </div>
-
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Live Feed</span>
-              </div>
-            </div>
-
-            {/* Stat Row */}
-            <div className="py-5">
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                  $28,450.00
-                </span>
-                <span className="inline-flex items-center text-xs font-bold text-emerald-400">
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  +18.4%
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-1">
-                Net gain from previous month across income & investments
+              <h3 className="text-lg font-extrabold text-white tracking-tight leading-tight">
+                Day-by-Day Spending Graphs & Insights
+              </h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Track pocket money, transport fares, and daily meals with interactive Recharts visuals.
               </p>
-            </div>
-
-            {/* Mini Visualizer Comparison Bars */}
-            <div className="py-4 px-4 rounded-2xl bg-white/5 border border-white/5">
-              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-3 font-semibold">
-                <span>Monthly Cashflow Comparison</span>
-                <span className="text-emerald-400 font-bold">6 Months Growth</span>
-              </div>
-              <div className="grid grid-cols-6 gap-3 items-end h-20 pt-2">
-                {[
-                  { month: "Jun", inc: 65, exp: 40 },
-                  { month: "Jul", inc: 70, exp: 45 },
-                  { month: "Aug", inc: 60, exp: 35 },
-                  { month: "Sep", inc: 85, exp: 50 },
-                  { month: "Oct", inc: 80, exp: 45 },
-                  { month: "Nov", inc: 95, exp: 52 },
-                ].map((item, i) => (
-                  <div key={i} className="flex flex-col items-center gap-1.5 h-full justify-end group">
-                    <div className="flex items-end gap-1 w-full justify-center h-14">
-                      {/* Income Bar */}
-                      <div
-                        style={{ height: `${item.inc}%` }}
-                        className="w-2.5 rounded-t-sm bg-emerald-500 group-hover:bg-emerald-400 transition-all duration-300"
-                        title={`Income: ${item.inc}%`}
-                      />
-                      {/* Expense Bar */}
-                      <div
-                        style={{ height: `${item.exp}%` }}
-                        className="w-2.5 rounded-t-sm bg-rose-500/80 group-hover:bg-rose-400 transition-all duration-300"
-                        title={`Expense: ${item.exp}%`}
-                      />
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-semibold">{item.month}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Metrics Pill */}
-            <div className="mt-5 pt-4 border-t border-white/10 grid grid-cols-2 gap-4 text-xs">
-              <div>
-                <p className="text-slate-400 text-[11px]">Monthly Savings</p>
-                <p className="text-sm font-bold text-emerald-400">+$4,200.00 (68.2%)</p>
-              </div>
-              <div>
-                <p className="text-slate-400 text-[11px]">Database Latency</p>
-                <p className="text-sm font-bold text-white flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Sub-millisecond</span>
-                </p>
-              </div>
             </div>
           </div>
         </div>
@@ -345,7 +276,7 @@ export default function LoginPage() {
               </div>
             </div>
             <span className="text-[11px] text-slate-400 font-semibold">
-              10,000+ conscious savers
+              Daily Spend Tracking
             </span>
           </div>
         </div>
