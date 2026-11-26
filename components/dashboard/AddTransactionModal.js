@@ -47,7 +47,6 @@ export default function AddTransactionModal({
 
   const validate = () => {
     const errs = {};
-    if (!title.trim()) errs.title = "Spend description / title is required.";
     if (!amount || isNaN(amount) || Number(amount) <= 0) {
       errs.amount = "Please enter a valid spend amount greater than zero.";
     }
@@ -65,6 +64,7 @@ export default function AddTransactionModal({
 
     const matchedCat = categories.find((c) => c.id === categoryId);
     const parsedAmount = parseFloat(amount);
+    const resolvedTitle = title.trim() || matchedCat?.name || "Spend";
     
     // Combine date and time into standard ISO UTC string
     const isoDateTime = time
@@ -72,7 +72,7 @@ export default function AddTransactionModal({
       : new Date(`${date}T12:00:00`).toISOString();
 
     const payload = {
-      title: title.trim(),
+      title: resolvedTitle,
       amount: parsedAmount,
       categoryId,
       categoryName: matchedCat?.name || "Other",
@@ -203,17 +203,19 @@ export default function AddTransactionModal({
           )}
         </div>
 
-        {/* Title / Description */}
+        {/* Title / Description (Optional) */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            Description / What was this for? <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+            <span>
+              Description / What was this for?{" "}
+              <span className="text-slate-400 font-normal text-[11px]">(Optional)</span>
+            </span>
           </label>
           <Input
-            placeholder="e.g. Afternoon tea & snacks, Bus fare, Rickshaw, Books"
+            placeholder="e.g. Afternoon tea & snacks, Bus fare (or keep blank)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             error={errors.title}
-            required
           />
         </div>
 

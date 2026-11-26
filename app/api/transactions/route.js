@@ -100,14 +100,7 @@ export async function POST(req) {
     const body = await req.json();
     const { title, amount, type, categoryId, date, paymentMethod, note } = body;
 
-    // Strict validation
-    if (!title || !title.trim()) {
-      return NextResponse.json(
-        { error: "Transaction title is required." },
-        { status: 400 }
-      );
-    }
-
+    // Numeric amount validation
     const numericAmount = parseFloat(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
       return NextResponse.json(
@@ -198,9 +191,13 @@ export async function POST(req) {
       );
     }
 
+    const spendTitle = (title && typeof title === "string" && title.trim())
+      ? title.trim()
+      : (targetCategory?.name || "Spend");
+
     const transaction = await prisma.transaction.create({
       data: {
-        title: title.trim(),
+        title: spendTitle,
         amount: numericAmount.toFixed(2),
         type: spendType,
         categoryId: targetCategory.id,

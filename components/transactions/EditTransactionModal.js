@@ -56,11 +56,6 @@ export default function EditTransactionModal({
     e.preventDefault();
     setError("");
 
-    if (!title.trim()) {
-      setError("Spend title is required.");
-      return;
-    }
-
     const num = parseFloat(amount);
     if (isNaN(num) || num <= 0) {
       setError("Amount must be a positive number greater than zero.");
@@ -73,13 +68,14 @@ export default function EditTransactionModal({
     }
 
     const matchedCat = categories.find((c) => c.id === categoryId);
+    const resolvedTitle = title.trim() || matchedCat?.name || "Spend";
     const updatedIsoDate = time
       ? new Date(`${date}T${time}:00`).toISOString()
       : (date ? new Date(`${date}T12:00:00`).toISOString() : transaction.date);
 
     const updatedTx = {
       ...transaction,
-      title: title.trim(),
+      title: resolvedTitle,
       amount: num,
       categoryId,
       categoryName: matchedCat?.name || "Other",
@@ -175,14 +171,16 @@ export default function EditTransactionModal({
 
         {/* Title */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            Description <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+            <span>
+              Description{" "}
+              <span className="text-slate-400 font-normal text-[11px]">(Optional)</span>
+            </span>
           </label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="What was this spend for?"
-            required
+            placeholder="What was this spend for? (or leave blank)"
           />
         </div>
 
