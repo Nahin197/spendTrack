@@ -10,9 +10,10 @@ import {
   Coins,
   Receipt,
   Plus,
+  Clock,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
 
 const PaymentIcon = ({ method }) => {
   switch (method?.toLowerCase()) {
@@ -92,6 +93,15 @@ export default function RecentTransactions({
                         </span>
                         <span className="shrink-0">•</span>
                         <span className="shrink-0">{formatDate(sp.date)}</span>
+                        {formatTime(sp.date) && (
+                          <>
+                            <span className="shrink-0">•</span>
+                            <span className="shrink-0 font-medium text-slate-500 dark:text-slate-400 flex items-center gap-0.5">
+                              <Clock className="w-2.5 h-2.5 text-emerald-500" />
+                              <span>{formatTime(sp.date)}</span>
+                            </span>
+                          </>
+                        )}
                         <span className="shrink-0">•</span>
                         <span className="truncate">{sp.paymentMethod}</span>
                       </div>

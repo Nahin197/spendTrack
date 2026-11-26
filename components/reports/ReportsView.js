@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatTime } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
 import { DEFAULT_CATEGORIES, INITIAL_SPENDS, PAYMENT_METHODS } from "@/lib/mock-data";
 import CategoryDailyGraphsGrid from "./CategoryDailyGraphsGrid";
@@ -152,10 +152,11 @@ export default function ReportsView({
         return true;
       });
 
-      const headers = ["ID", "Date", "Spend Title", "Category", "Amount", "Payment Method", "Note"];
+      const headers = ["ID", "Date", "Time", "Spend Title", "Category", "Amount", "Payment Method", "Note"];
       const rows = filtered.map((t) => [
         `"${t.id}"`,
         `"${t.date ? t.date.slice(0, 10) : ""}"`,
+        `"${formatTime(t.date)}"`,
         `"${(t.title || "").replace(/"/g, '""')}"`,
         `"${(t.categoryName || "").replace(/"/g, '""')}"`,
         Number(t.amount || 0).toFixed(2),

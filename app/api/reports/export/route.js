@@ -48,16 +48,25 @@ export async function GET(req) {
     });
 
     // Generate CSV string
-    const headers = ["ID", "Date", "Spend Title", "Category", "Amount", "Payment Method", "Note"];
-    const rows = transactions.map((t) => [
-      `"${t.id}"`,
-      `"${new Date(t.date).toISOString().split("T")[0]}"`,
-      `"${(t.title || "").replace(/"/g, '""')}"`,
-      `"${(t.category?.name || "Other").replace(/"/g, '""')}"`,
-      Number(t.amount).toFixed(2),
-      `"${t.paymentMethod || "Cash"}"`,
-      `"${(t.note || "").replace(/"/g, '""')}"`,
-    ]);
+    const headers = ["ID", "Date", "Time", "Spend Title", "Category", "Amount", "Payment Method", "Note"];
+    const rows = transactions.map((t) => {
+      const d = new Date(t.date);
+      const dateStr = !isNaN(d.getTime()) ? d.toISOString().split("T")[0] : "";
+      const timeStr = !isNaN(d.getTime())
+        ? new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(d)
+        : "";
+
+      return [
+        `"${t.id}"`,
+        `"${dateStr}"`,
+        `"${timeStr}"`,
+        `"${(t.title || "").replace(/"/g, '""')}"`,
+        `"${(t.category?.name || "Other").replace(/"/g, '""')}"`,
+        Number(t.amount).toFixed(2),
+        `"${t.paymentMethod || "Cash"}"`,
+        `"${(t.note || "").replace(/"/g, '""')}"`,
+      ];
+    });
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
 

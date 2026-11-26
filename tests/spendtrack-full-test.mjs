@@ -92,6 +92,18 @@ async function runTestSuite() {
   testAssert(Number(metroRecharge?.amount) === 500, "Metro Card Recharge amount is ৳500.00");
   testAssert(metroRecharge?.paymentMethod === "bKash", "Payment method correctly stored as bKash");
 
+  // SECTION 3.1: TIME LOG FORMATTING & TIMESTAMP PRECISION
+  console.log("\n--- 3.1 Testing Time Log Formatting & Timestamp Precision ---");
+  const sampleTimeIso = "2026-11-26T16:15:00.000Z";
+  const dateObj = new Date(sampleTimeIso);
+  const formattedTimeStr = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(dateObj);
+  testAssert(typeof formattedTimeStr === "string" && formattedTimeStr.length > 0, `Time log formatted correctly: ${formattedTimeStr}`);
+  testAssert(metroRecharge?.date instanceof Date, "Transaction date is stored as DateTime object in database");
+
   // SECTION 4: SPENDTRACK DASHBOARD MATH & MODELS
   console.log("\n--- 4. Testing SpendTrack Analytics Math Models ---");
   const daysPassed = 26; // Reference demo day

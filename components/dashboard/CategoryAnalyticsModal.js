@@ -18,6 +18,7 @@ import {
   Activity,
   WalletCards,
   Plus,
+  Clock,
   CreditCard,
   Building,
   Banknote,
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -431,9 +432,20 @@ export default function CategoryAnalyticsModal({
                       <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
                         {sp.title}
                       </p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {formatDate(sp.date)} • {sp.paymentMethod}
-                        {sp.note ? ` • "${sp.note}"` : ""}
+                      <p className="text-[11px] text-slate-400 truncate flex items-center gap-1">
+                        <span>{formatDate(sp.date)}</span>
+                        {formatTime(sp.date) && (
+                          <>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-0.5 text-slate-500 dark:text-slate-300 font-medium">
+                              <Clock className="w-2.5 h-2.5 text-emerald-500" />
+                              <span>{formatTime(sp.date)}</span>
+                            </span>
+                          </>
+                        )}
+                        <span>•</span>
+                        <span>{sp.paymentMethod}</span>
+                        {sp.note ? <span>• "{sp.note}"</span> : ""}
                       </p>
                     </div>
                   </div>
