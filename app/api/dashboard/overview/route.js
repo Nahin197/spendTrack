@@ -172,7 +172,10 @@ export async function GET(req) {
 
     return NextResponse.json({
       period: { month, year },
-      categories: categoriesRaw,
+      categories: categoriesRaw.map((c) => ({
+        ...c,
+        isCustom: Boolean(c.userId),
+      })),
       transactions: formattedTransactions,
       summary,
       analytics,

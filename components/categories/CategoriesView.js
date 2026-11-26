@@ -46,6 +46,7 @@ export default function CategoriesView({
   transactions = [],
   onCategoryChange,
   onCategorySaved,
+  onCategoryDeleted,
   showToast,
   onOpenAddSpendWithCategory,
 }) {
@@ -183,13 +184,23 @@ export default function CategoriesView({
     setDeleteConfirm({ isOpen: false, id: null, name: "" });
 
     setCategories((prev) => prev.filter((c) => c.id !== id));
-    if (showToast) showToast(`Removed category "${name}"`, "delete");
 
     try {
-      await fetch(`/api/categories/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/categories/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (showToast) showToast(data.error || `Could not delete "${name}".`, "error");
+        if (onCategoryChange) onCategoryChange();
+        return;
+      }
+
+      if (showToast) showToast(`Deleted custom category "${name}".`, "delete", "Category Deleted");
+      if (onCategoryDeleted) onCategoryDeleted(id);
       if (onCategoryChange) onCategoryChange();
     } catch (err) {
       console.error(err);
+      if (showToast) showToast(`Failed to delete "${name}".`, "error");
+      if (onCategoryChange) onCategoryChange();
     }
   };
 
@@ -297,7 +308,7 @@ export default function CategoriesView({
               : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
           }`}
         >
-          Custom
+          Custom ({enrichedCategories.filter((c) => Boolean(c.isCustom || c.userId)).length})
         </button>
       </div>
 
@@ -338,7 +349,7 @@ export default function CategoriesView({
                           <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                             {cat.name}
                           </h3>
-                          {cat.isCustom && (
+                          {(cat.isCustom || cat.userId) && (
                             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300">
                               Custom
                             </span>
@@ -464,13 +475,16 @@ export default function CategoriesView({
                     <Edit2 className="w-4 h-4" />
                   </button>
 
-                  {cat.isCustom && (
+                  {(cat.isCustom || cat.userId) && (
                     <button
+                      type="button"
                       onClick={() => requestDelete(cat.id, cat.name)}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                      title="Delete category"
+                      className="py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 transition-colors cursor-pointer flex items-center gap-1"
+                      title="Delete custom category"
+                      aria-label={`Delete custom category ${cat.name}`}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   )}
                 </div>

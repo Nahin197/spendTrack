@@ -134,6 +134,38 @@ export default function DashboardClient() {
     loadDashboardData();
   };
 
+  const handleRequestDeleteCategory = (cat) => {
+    if (!(cat?.isCustom || cat?.userId)) return;
+    setDeleteConfirm({ isOpen: true, id: cat.id, title: cat.name });
+  };
+
+  const handleCategoryDeleted = (deletedId) => {
+    setCategories((prev) => prev.filter((c) => c.id !== deletedId));
+  };
+
+  const handleConfirmDeleteCategory = async () => {
+    const { id, title } = deleteConfirm;
+    if (!id) return;
+    setDeleteConfirm({ isOpen: false, id: null, title: "" });
+    handleCategoryDeleted(id);
+
+    try {
+      const res = await fetch(`/api/categories/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || `Could not delete "${title}".`, "error");
+        loadDashboardData();
+        return;
+      }
+      showToast(`Deleted custom category "${title}".`, "delete", "Category Deleted");
+      loadDashboardData();
+    } catch (err) {
+      console.error(err);
+      showToast(`Failed to delete "${title}".`, "error");
+      loadDashboardData();
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#090d16]">
@@ -264,6 +296,7 @@ export default function DashboardClient() {
                     transactions={transactions}
                     onOpenAddSpendWithCategory={handleOpenAddSpendWithCategory}
                     onOpenEditAllocation={handleOpenEditAllocation}
+                    onRequestDeleteCategory={handleRequestDeleteCategory}
                   />
                 </div>
                 <div className="lg:col-span-4">
@@ -299,6 +332,7 @@ export default function DashboardClient() {
               transactions={transactions}
               onCategoryChange={loadDashboardData}
               onCategorySaved={handleCategorySaved}
+              onCategoryDeleted={handleCategoryDeleted}
               showToast={showToast}
               onOpenAddSpendWithCategory={handleOpenAddSpendWithCategory}
             />
@@ -344,6 +378,17 @@ export default function DashboardClient() {
           onCategorySaved={handleCategorySaved}
         />
       )}
+
+      {/* Confirm Custom Category Delete Dialog */}
+      <ConfirmDialog
+        isOpen={deleteConfirm.isOpen}
+        title="Delete Custom Category"
+        message={`Are you sure you want to delete the custom category "${deleteConfirm.title}"? Spends in this category will not be removed.`}
+        confirmText="Delete Category"
+        variant="danger"
+        onConfirm={handleConfirmDeleteCategory}
+        onCancel={() => setDeleteConfirm({ isOpen: false, id: null, title: "" })}
+      />
     </div>
   );
 }

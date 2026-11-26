@@ -38,7 +38,12 @@ export async function PUT(req, { params }) {
       data: updateData,
     });
 
-    return NextResponse.json({ category: updated });
+    return NextResponse.json({
+      category: {
+        ...updated,
+        isCustom: Boolean(updated.userId),
+      },
+    });
   } catch (error) {
     console.error("Update category error:", error);
     return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
@@ -73,11 +78,57 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await prisma.category.delete({
-      where: { id },
+    const fallbackCategory = await prisma.category.findFirst({
+      where: {
+        id: { not: id },
+        OR: [{ userId: null }, { userId: user.id }],
+      },
+      orderBy: [{ userId: "asc" }, { name: "desc" }],
     });
 
-    return NextResponse.json({ success: true, message: "Category deleted successfully" });
+    const otherSpendsCategory = await prisma.category.findFirst({
+      where: {
+        id: { not: id },
+        name: "Other Spends",
+        userId: null,
+      },
+    });
+
+    const targetFallback = otherSpendsCategory || fallbackCategory;
+
+    const txCount = await prisma.transaction.count({
+      where: { categoryId: id, userId: user.id },
+    });
+
+    if (txCount > 0) {
+      if (!targetFallback) {
+        return NextResponse.json(
+          { error: "Cannot delete category while spends remain assigned to it." },
+          { status: 400 }
+        );
+      }
+
+      // Preserve existing spends by reassigning them before deleting the custom category
+      await prisma.$transaction([
+        prisma.transaction.updateMany({
+          where: { categoryId: id, userId: user.id },
+          data: { categoryId: targetFallback.id },
+        }),
+        prisma.category.delete({
+          where: { id },
+        }),
+      ]);
+    } else {
+      await prisma.category.delete({
+        where: { id },
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Custom category deleted successfully",
+      reassignedCount: txCount,
+    });
   } catch (error) {
     console.error("Delete category error:", error);
     return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });

@@ -17,6 +17,7 @@ import {
   BarChart2,
   Calendar,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default function CategoryAllocationCards({
   transactions = [],
   onOpenAddSpendWithCategory,
   onOpenEditAllocation,
+  onRequestDeleteCategory,
 }) {
   const [selectedCategoryForModal, setSelectedCategoryForModal] = useState(null);
 
@@ -150,9 +152,16 @@ export default function CategoryAllocationCards({
                           <Icon className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-snug">
-                            {cat.name}
-                          </h3>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-snug">
+                              {cat.name}
+                            </h3>
+                            {(cat.isCustom || cat.userId) && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300">
+                                Custom
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[11px] text-slate-400 truncate max-w-[130px]">
                             {cat.spendsCount} {cat.spendsCount === 1 ? "spend" : "spends"} logged
                           </p>
@@ -272,6 +281,18 @@ export default function CategoryAllocationCards({
                         title="Quick spend in this category"
                       >
                         + Spend
+                      </button>
+                    )}
+
+                    {(cat.isCustom || cat.userId) && onRequestDeleteCategory && (
+                      <button
+                        type="button"
+                        onClick={() => onRequestDeleteCategory(cat)}
+                        className="p-1.5 rounded-xl text-rose-500 hover:text-rose-600 bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
+                        title="Delete custom category"
+                        aria-label={`Delete custom category ${cat.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>

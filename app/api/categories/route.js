@@ -19,7 +19,12 @@ export async function GET(req) {
       orderBy: { name: "asc" },
     });
 
-    return NextResponse.json({ categories });
+    return NextResponse.json({
+      categories: categories.map((c) => ({
+        ...c,
+        isCustom: Boolean(c.userId),
+      })),
+    });
   } catch (error) {
     console.error("Fetch categories error:", error);
     return NextResponse.json(
@@ -73,7 +78,10 @@ export async function POST(req) {
       },
     });
 
-    return NextResponse.json({ category: newCategory }, { status: 201 });
+    return NextResponse.json(
+      { category: { ...newCategory, isCustom: Boolean(newCategory.userId) } },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Create category error:", error);
     return NextResponse.json(
