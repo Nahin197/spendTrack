@@ -114,29 +114,30 @@ export default function CategoryAnalyticsModal({
   const peakDay = activeDays.length > 0 ? activeDays[0] : null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="2xl">
-      <div className="space-y-6">
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
+    <Modal isOpen={isOpen} onClose={onClose} size="2xl" hideHeader>
+      <div className="space-y-5">
+        {/* Modal Top Header Bar */}
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
               style={{
                 backgroundColor: `${themeColor}15`,
                 color: themeColor,
                 border: `1px solid ${themeColor}30`,
               }}
             >
-              <Icon className="w-6 h-6" />
+              <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+
+            <div className="min-w-0 truncate">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
                   {category.name}
                 </h2>
                 {category.hasAllocation ? (
                   <span
-                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                    className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
                       category.isOver
                         ? "bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-400"
                         : "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400"
@@ -145,18 +146,18 @@ export default function CategoryAnalyticsModal({
                     {category.percentUsed}% of budget used
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                  <span className="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0">
                     No Allocation Limit
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-md">
                 {category.description || "Personal daily spending breakdown and analytics"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {onOpenAddSpendWithCategory && (
               <Button
                 variant="primary"
@@ -172,68 +173,87 @@ export default function CategoryAnalyticsModal({
             )}
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Close dialog"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* 4 KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+        {/* 4 KPI Cards (Responsive, Zero Overflow) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* Card 1: Total Spent */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 flex flex-col justify-between overflow-hidden shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate block">
               Total Spent
             </span>
-            <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+            <p
+              className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-white mt-1 tracking-tight truncate"
+              title={formatCurrency(category.totalSpent)}
+            >
               {formatCurrency(category.totalSpent)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">{catSpends.length} spends</p>
+            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
+              {catSpends.length} {catSpends.length === 1 ? "spend" : "spends"} logged
+            </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          {/* Card 2: Allocated Money */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 flex flex-col justify-between overflow-hidden shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate block">
               Allocated Money
             </span>
-            <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+            <p
+              className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-white mt-1 tracking-tight truncate"
+              title={category.hasAllocation ? formatCurrency(category.allocated) : "Flexible"}
+            >
               {category.hasAllocation ? formatCurrency(category.allocated) : "Flexible"}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {category.hasAllocation ? "Monthly allowance" : "No cap"}
+            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
+              {category.hasAllocation ? "Monthly allowance" : "No limit set"}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          {/* Card 3: Remaining */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 flex flex-col justify-between overflow-hidden shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate block">
               Remaining
             </span>
             <p
-              className={`text-lg font-extrabold mt-1 ${
+              className={`text-base sm:text-lg lg:text-xl font-black mt-1 tracking-tight truncate ${
                 category.isOver ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
               }`}
+              title={category.hasAllocation ? formatCurrency(Math.max(0, category.remaining)) : "Unlimited"}
             >
               {category.hasAllocation
                 ? formatCurrency(Math.max(0, category.remaining))
                 : "Unlimited"}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
               {category.hasAllocation ? (category.isOver ? "Over budget" : "Available") : "No limit"}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          {/* Card 4: Daily Average */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 min-w-0 flex flex-col justify-between overflow-hidden shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate block">
               Daily Average
             </span>
-            <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+            <p
+              className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-white mt-1 tracking-tight truncate"
+              title={formatCurrency(category.dailyAvg)}
+            >
               {formatCurrency(category.dailyAvg)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Avg per day</p>
+            <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
+              Average per day
+            </p>
           </div>
         </div>
 
         {/* Dedicated Category Daily Spend Graph */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
@@ -245,7 +265,7 @@ export default function CategoryAnalyticsModal({
                 )}
               </h3>
               <p className="text-xs text-slate-400">
-                Daily expenditure trend for this category across the month
+                Daily expenditure trend across November 2026
               </p>
             </div>
 
@@ -253,7 +273,7 @@ export default function CategoryAnalyticsModal({
             <div className="flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs">
               <button
                 onClick={() => setChartType("area")}
-                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                className={`px-2.5 py-1 rounded font-semibold cursor-pointer transition-all ${
                   chartType === "area"
                     ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
                     : "text-slate-500"
@@ -263,7 +283,7 @@ export default function CategoryAnalyticsModal({
               </button>
               <button
                 onClick={() => setChartType("bar")}
-                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                className={`px-2.5 py-1 rounded font-semibold cursor-pointer transition-all ${
                   chartType === "bar"
                     ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
                     : "text-slate-500"
@@ -274,7 +294,7 @@ export default function CategoryAnalyticsModal({
             </div>
           </div>
 
-          <div className="h-[220px] w-full pt-2">
+          <div className="h-[200px] w-full pt-1">
             {mounted ? (
               <ResponsiveContainer width="100%" height="100%">
                 {chartType === "area" ? (
@@ -396,29 +416,29 @@ export default function CategoryAnalyticsModal({
             )}
           </div>
 
-          <div className="max-h-[190px] overflow-y-auto space-y-1.5 pr-1">
+          <div className="max-h-[160px] overflow-y-auto space-y-1.5 pr-1">
             {catSpends.length > 0 ? (
               catSpends.map((sp) => (
                 <div
                   key={sp.id}
                   className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-white dark:bg-slate-700 shadow-xs">
+                  <div className="flex items-center gap-2.5 truncate">
+                    <div className="p-1.5 rounded-lg bg-white dark:bg-slate-700 shadow-xs shrink-0">
                       <PaymentIcon method={sp.paymentMethod} />
                     </div>
-                    <div>
-                      <p className="font-bold text-slate-900 dark:text-slate-100">
+                    <div className="truncate">
+                      <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
                         {sp.title}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-400 truncate">
                         {formatDate(sp.date)} • {sp.paymentMethod}
                         {sp.note ? ` • "${sp.note}"` : ""}
                       </p>
                     </div>
                   </div>
 
-                  <div className="font-extrabold text-sm text-slate-900 dark:text-white">
+                  <div className="font-extrabold text-sm text-slate-900 dark:text-white shrink-0 ml-2">
                     {formatCurrency(sp.amount)}
                   </div>
                 </div>
