@@ -166,7 +166,7 @@ export default function TotalSpendChart({ dailyTrend = [], peakDay = null, daily
             {formatCurrency(totalFilteredSpend)}
           </span>
         </div>
-        {peakDay && (
+        {peakDay && peakDay.amount > 0 && totalFilteredSpend > 0 && (
           <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 truncate">
             <Flame className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Peak: <strong className="font-bold">{peakDay.label} ({formatCurrency(peakDay.amount)})</strong></span>
@@ -199,6 +199,8 @@ export default function TotalSpendChart({ dailyTrend = [], peakDay = null, daily
                 />
                 <YAxis
                   width={65}
+                  domain={[0, (dataMax) => (dataMax > 0 ? Math.ceil(dataMax * 1.15) : 500)]}
+                  ticks={totalFilteredSpend === 0 ? [0, 100, 250, 500] : undefined}
                   className="text-[11px] text-slate-400"
                   tick={{ fill: "#94a3b8" }}
                   tickFormatter={(val) => {
@@ -237,6 +239,8 @@ export default function TotalSpendChart({ dailyTrend = [], peakDay = null, daily
                 />
                 <YAxis
                   width={65}
+                  domain={[0, (dataMax) => (dataMax > 0 ? Math.ceil(dataMax * 1.15) : 500)]}
+                  ticks={totalFilteredSpend === 0 ? [0, 100, 250, 500] : undefined}
                   className="text-[11px] text-slate-400"
                   tick={{ fill: "#94a3b8" }}
                   tickFormatter={(val) => {

@@ -73,40 +73,45 @@ export default function ReportsView({
   const categories = propCategories && propCategories.length > 0 ? propCategories : DEFAULT_CATEGORIES;
   const transactions = Array.isArray(propTransactions) ? propTransactions : INITIAL_SPENDS;
 
-  // Monthly 12-month data (for selectedYear)
+  // Monthly 12-month data (for selectedYear) calculated strictly from real user transactions
   const monthlyData = useMemo(() => {
     const monthNames = [
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     ];
 
-    // Mock data baseline for 2026 months with active November data
-    const novTotal = transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+    return monthNames.map((monthName, idx) => {
+      const monthNum = idx + 1;
+      const monthTxs = transactions.filter((t) => {
+        if (!t.date) return false;
+        const d = new Date(t.date);
+        return d.getFullYear() === selectedYear && (d.getMonth() + 1) === monthNum;
+      });
 
-    return [
-      { monthName: "Jan", spend: 12400, count: 28 },
-      { monthName: "Feb", spend: 11800, count: 26 },
-      { monthName: "Mar", spend: 14200, count: 31 },
-      { monthName: "Apr", spend: 13100, count: 29 },
-      { monthName: "May", spend: 15600, count: 34 },
-      { monthName: "Jun", spend: 12900, count: 27 },
-      { monthName: "Jul", spend: 14800, count: 30 },
-      { monthName: "Aug", spend: 13500, count: 28 },
-      { monthName: "Sep", spend: 16200, count: 35 },
-      { monthName: "Oct", spend: 14900, count: 32 },
-      { monthName: "Nov", spend: novTotal, count: transactions.length },
-      { monthName: "Dec", spend: 0, count: 0 },
-    ];
-  }, [transactions]);
+      const spend = monthTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      return {
+        monthName,
+        month: monthNum,
+        spend,
+        count: monthTxs.length,
+      };
+    });
+  }, [transactions, selectedYear]);
 
   // Aggregate annual spend figures
   const annualTotalSpend = useMemo(() => {
     return monthlyData.reduce((sum, m) => sum + Number(m.spend || 0), 0);
   }, [monthlyData]);
 
-  const activeMonthsCount = 11; // Jan - Nov
-  const avgMonthlySpend = annualTotalSpend / activeMonthsCount;
-  const avgDailySpend = annualTotalSpend / (365 - 31); // 11 months
+  const activeMonthsWithSpend = monthlyData.filter((m) => m.spend > 0).length;
+  const avgMonthlySpend = activeMonthsWithSpend > 0 ? annualTotalSpend / activeMonthsWithSpend : 0;
+
+  const now = new Date();
+  const isCurrentYear = selectedYear === now.getFullYear();
+  const startOfYear = new Date(selectedYear, 0, 1);
+  const endPoint = isCurrentYear ? now : new Date(selectedYear, 11, 31);
+  const daysPassedInYear = Math.max(1, Math.floor((endPoint - startOfYear) / (1000 * 60 * 60 * 24)) + 1);
+  const avgDailySpend = annualTotalSpend > 0 ? annualTotalSpend / daysPassedInYear : 0;
 
   // Category breakdown
   const categoryData = useMemo(() => {

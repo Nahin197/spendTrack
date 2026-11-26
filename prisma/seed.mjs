@@ -4,14 +4,14 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 const DEFAULT_CATEGORIES = [
-  { name: "Pocket Money", type: "EXPENSE", icon: "Coins", color: "#10B981", allocatedAmount: 5000, description: "Daily pocket cash & personal discretionary" },
-  { name: "Transport", type: "EXPENSE", icon: "Car", color: "#3B82F6", allocatedAmount: 3500, description: "Daily bus, train, metro, rideshare & fuel" },
-  { name: "Food & Dining", type: "EXPENSE", icon: "Utensils", color: "#F59E0B", allocatedAmount: 7000, description: "Groceries, daily lunch, tea, dining & takeout" },
+  { name: "Pocket Money", type: "EXPENSE", icon: "Coins", color: "#10B981", allocatedAmount: null, description: "Daily pocket cash & personal discretionary" },
+  { name: "Transport", type: "EXPENSE", icon: "Car", color: "#3B82F6", allocatedAmount: null, description: "Daily bus, train, metro, rideshare & fuel" },
+  { name: "Food & Dining", type: "EXPENSE", icon: "Utensils", color: "#F59E0B", allocatedAmount: null, description: "Groceries, daily lunch, tea, dining & takeout" },
   { name: "Shopping", type: "EXPENSE", icon: "ShoppingBag", color: "#EC4899", allocatedAmount: null, description: "Clothes, personal items & electronics" },
-  { name: "Entertainment", type: "EXPENSE", icon: "Film", color: "#8B5CF6", allocatedAmount: 2000, description: "Movies, outings, subscriptions & games" },
-  { name: "Utilities & Bills", type: "EXPENSE", icon: "Zap", color: "#F97316", allocatedAmount: 4500, description: "Electricity, gas, internet & phone recharge" },
+  { name: "Entertainment", type: "EXPENSE", icon: "Film", color: "#8B5CF6", allocatedAmount: null, description: "Movies, outings, subscriptions & games" },
+  { name: "Utilities & Bills", type: "EXPENSE", icon: "Zap", color: "#F97316", allocatedAmount: null, description: "Electricity, gas, internet & phone recharge" },
   { name: "Health & Personal Care", type: "EXPENSE", icon: "HeartPulse", color: "#EF4444", allocatedAmount: null, description: "Medicine, doctor visits & fitness" },
-  { name: "Education & Learning", type: "EXPENSE", icon: "GraduationCap", color: "#06B6D4", allocatedAmount: 2500, description: "Books, courses & supplies" },
+  { name: "Education & Learning", type: "EXPENSE", icon: "GraduationCap", color: "#06B6D4", allocatedAmount: null, description: "Books, courses & supplies" },
   { name: "Other Spends", type: "EXPENSE", icon: "MoreHorizontal", color: "#64748B", allocatedAmount: null, description: "Miscellaneous daily expenses" },
 ];
 
