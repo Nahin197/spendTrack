@@ -26,7 +26,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, toLocalDateString } from "@/lib/utils";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -108,15 +108,7 @@ export default function CategoryGraphsView({
     for (let day = 1; day <= daysInMonth; day++) {
       const dayPadded = String(day).padStart(2, "0");
       const dateStr = `${y}-${m}-${dayPadded}`;
-      const daySpends = catSpends.filter((s) => {
-        if (!s.date) return false;
-        const dt = new Date(s.date);
-        const sy = dt.getFullYear();
-        const sm = String(dt.getMonth() + 1).padStart(2, "0");
-        const sd = String(dt.getDate()).padStart(2, "0");
-        const localKey = `${sy}-${sm}-${sd}`;
-        return localKey === dateStr || s.date.slice(0, 10) === dateStr;
-      });
+      const daySpends = catSpends.filter((s) => s.date && toLocalDateString(s.date) === dateStr);
       const amount = daySpends.reduce((sum, s) => sum + Number(s.amount || 0), 0);
 
       list.push({

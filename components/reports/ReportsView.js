@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency, formatTime } from "@/lib/utils";
+import { formatCurrency, formatTime, toLocalDateString } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
 import { DEFAULT_CATEGORIES, INITIAL_SPENDS, PAYMENT_METHODS } from "@/lib/mock-data";
 import CategoryDailyGraphsGrid from "./CategoryDailyGraphsGrid";
@@ -150,8 +150,9 @@ export default function ReportsView({
     try {
       // Filter transactions locally or fetch
       const filtered = transactions.filter((t) => {
-        if (exportStartDate && t.date && t.date.slice(0, 10) < exportStartDate) return false;
-        if (exportEndDate && t.date && t.date.slice(0, 10) > exportEndDate) return false;
+        const txDateKey = t.date ? toLocalDateString(t.date) : "";
+        if (exportStartDate && txDateKey && txDateKey < exportStartDate) return false;
+        if (exportEndDate && txDateKey && txDateKey > exportEndDate) return false;
         if (exportCategoryId && t.categoryId !== exportCategoryId) return false;
         if (exportPaymentMethod && t.paymentMethod !== exportPaymentMethod) return false;
         return true;
@@ -160,7 +161,7 @@ export default function ReportsView({
       const headers = ["ID", "Date", "Time", "Spend Title", "Category", "Amount", "Payment Method", "Note"];
       const rows = filtered.map((t) => [
         `"${t.id}"`,
-        `"${t.date ? t.date.slice(0, 10) : ""}"`,
+        `"${t.date ? toLocalDateString(t.date) : ""}"`,
         `"${formatTime(t.date)}"`,
         `"${(t.title || "").replace(/"/g, '""')}"`,
         `"${(t.categoryName || "").replace(/"/g, '""')}"`,

@@ -20,7 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, buildRecentDailyTrend } from "@/lib/utils";
 import CategoryAnalyticsModal from "./CategoryAnalyticsModal";
 
 const ICON_MAP = {
@@ -59,31 +59,7 @@ export default function CategoryAllocationCards({
       const dailyAvg = totalSpent / daysPassed;
 
       // Generate last 7 days mini bar data ending today
-      const miniDays = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        const dateStr = `${y}-${m}-${day}`;
-
-        const daySum = catSpends
-          .filter((t) => {
-            if (!t.date) return false;
-            const dt = new Date(t.date);
-            const dy = dt.getFullYear();
-            const dm = String(dt.getMonth() + 1).padStart(2, "0");
-            const dday = String(dt.getDate()).padStart(2, "0");
-            const tDateStr = `${dy}-${dm}-${dday}`;
-            return tDateStr === dateStr || t.date.slice(0, 10) === dateStr;
-          })
-          .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-        miniDays.push({ day, amount: daySum });
-      }
-
-      const maxMini = Math.max(...miniDays.map((m) => m.amount), 1);
+      const { miniDays, maxMini } = buildRecentDailyTrend(catSpends, 7, today);
 
       return {
         ...cat,
@@ -239,7 +215,7 @@ export default function CategoryAllocationCards({
                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/60">
                       <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
                         <span className="font-semibold uppercase tracking-wider">7-Day Daily Trend</span>
-                        <span>Nov 20 - 26</span>
+                        <span>Last 7 Days</span>
                       </div>
                       <div className="flex items-end justify-between gap-1 h-8 pt-1">
                         {cat.miniDays.map((m, idx) => {
@@ -248,7 +224,7 @@ export default function CategoryAllocationCards({
                             <div
                               key={idx}
                               className="flex-1 flex flex-col items-center gap-1 group/bar relative"
-                              title={`Nov ${m.day}: ${formatCurrency(m.amount)}`}
+                              title={`${m.label}: ${formatCurrency(m.amount)}`}
                             >
                               <div
                                 className="w-full rounded-t-sm transition-all"

@@ -20,7 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, toLocalDateString } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
 import {
   ResponsiveContainer,
@@ -110,15 +110,7 @@ export default function CategoryDailyGraphsGrid({
       for (let day = 1; day <= totalDays; day++) {
         const dayPadded = String(day).padStart(2, "0");
         const dateStr = `${yearStr}-${monthStr}-${dayPadded}`;
-        const daySpends = catSpends.filter((t) => {
-          if (!t.date) return false;
-          const dt = new Date(t.date);
-          const sy = dt.getFullYear();
-          const sm = String(dt.getMonth() + 1).padStart(2, "0");
-          const sd = String(dt.getDate()).padStart(2, "0");
-          const localKey = `${sy}-${sm}-${sd}`;
-          return localKey === dateStr || t.date.slice(0, 10) === dateStr;
-        });
+        const daySpends = catSpends.filter((t) => t.date && toLocalDateString(t.date) === dateStr);
         const dayAmount = daySpends.reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
         dailyPoints.push({

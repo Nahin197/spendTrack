@@ -88,11 +88,12 @@ export default function TransactionsView({
           return false;
         }
 
-        if (startDate && t.date && t.date.slice(0, 10) < startDate) {
+        const txDateKey = t.date ? toLocalDateString(t.date) : "";
+        if (startDate && txDateKey && txDateKey < startDate) {
           return false;
         }
 
-        if (endDate && t.date && t.date.slice(0, 10) > endDate) {
+        if (endDate && txDateKey && txDateKey > endDate) {
           return false;
         }
 

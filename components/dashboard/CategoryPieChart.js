@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, toLocalDateString } from "@/lib/utils";
 import { Coins, PieChart as PieChartIcon, Calendar } from "lucide-react";
 
 const CustomTooltip = ({ active, payload }) => {
@@ -53,47 +53,29 @@ export default function CategoryPieChart({
   // Filter transactions based on selected timeframe
   const filteredTransactions = useMemo(() => {
     const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    const todayStr = `${y}-${m}-${d}`;
-    const currentMonthStr = `${y}-${m}`;
+    const todayStr = toLocalDateString(today);
+    const currentMonthStr = todayStr.slice(0, 7);
 
     const sevenDaysAgo = new Date(today);
     sevenDaysAgo.setDate(today.getDate() - 6);
-    const sy = sevenDaysAgo.getFullYear();
-    const sm = String(sevenDaysAgo.getMonth() + 1).padStart(2, "0");
-    const sd = String(sevenDaysAgo.getDate()).padStart(2, "0");
-    const sevenDaysAgoStr = `${sy}-${sm}-${sd}`;
-
-    const extractKey = (dateStr) => {
-      if (!dateStr) return "";
-      const dt = new Date(dateStr);
-      if (isNaN(dt.getTime())) return dateStr.slice(0, 10);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-    };
+    const sevenDaysAgoStr = toLocalDateString(sevenDaysAgo);
 
     if (timeframe === "daily") {
-      return transactions.filter((t) => {
-        if (!t.date) return false;
-        const key = extractKey(t.date);
-        return key === todayStr || t.date.slice(0, 10) === todayStr;
-      });
+      return transactions.filter((t) => t.date && toLocalDateString(t.date) === todayStr);
     }
 
     if (timeframe === "7d") {
       return transactions.filter((t) => {
         if (!t.date) return false;
-        const key = extractKey(t.date);
-        return (key >= sevenDaysAgoStr && key <= todayStr) || (t.date.slice(0, 10) >= sevenDaysAgoStr && t.date.slice(0, 10) <= todayStr);
+        const key = toLocalDateString(t.date);
+        return key >= sevenDaysAgoStr && key <= todayStr;
       });
     }
 
     // Default: monthly
     return transactions.filter((t) => {
       if (!t.date) return true;
-      const key = extractKey(t.date);
-      return key.slice(0, 7) === currentMonthStr || t.date.slice(0, 7) === currentMonthStr;
+      return toLocalDateString(t.date).slice(0, 7) === currentMonthStr;
     });
   }, [transactions, timeframe]);
 

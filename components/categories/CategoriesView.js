@@ -24,7 +24,7 @@ import {
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, buildRecentDailyTrend } from "@/lib/utils";
 import AddCategoryModal from "./AddCategoryModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import CategoryAnalyticsModal from "@/components/dashboard/CategoryAnalyticsModal";
@@ -86,30 +86,7 @@ export default function CategoriesView({
       const dailyAvg = totalSpent / daysPassed;
 
       // Dynamic 7-day mini trend ending today
-      const miniDays = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        const dateStr = `${y}-${m}-${day}`;
-
-        const daySum = catSpends
-          .filter((t) => {
-            if (!t.date) return false;
-            const td = new Date(t.date);
-            const ty = td.getFullYear();
-            const tm = String(td.getMonth() + 1).padStart(2, "0");
-            const tday = String(td.getDate()).padStart(2, "0");
-            const tDateStr = `${ty}-${tm}-${tday}`;
-            return tDateStr === dateStr || t.date.slice(0, 10) === dateStr;
-          })
-          .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-        miniDays.push({ day, amount: daySum });
-      }
-      const maxMini = Math.max(...miniDays.map((m) => m.amount), 1);
+      const { miniDays, maxMini } = buildRecentDailyTrend(catSpends, 7, today);
 
       return {
         ...cat,
@@ -432,7 +409,7 @@ export default function CategoriesView({
                   <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/60">
                     <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
                       <span className="font-semibold uppercase tracking-wider">7-Day Daily Trend</span>
-                      <span>Nov 20-26</span>
+                      <span>Last 7 Days</span>
                     </div>
                     <div className="flex items-end justify-between gap-1 h-7">
                       {cat.miniDays.map((m, idx) => {
@@ -441,7 +418,7 @@ export default function CategoriesView({
                           <div
                             key={idx}
                             className="flex-1 flex flex-col items-center"
-                            title={`Nov ${m.day}: ${formatCurrency(m.amount)}`}
+                            title={`${m.label}: ${formatCurrency(m.amount)}`}
                           >
                             <div
                               className="w-full rounded-t-xs transition-all"
