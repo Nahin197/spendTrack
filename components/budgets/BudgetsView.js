@@ -192,7 +192,7 @@ export default function BudgetsView({
         <div className="flex items-center gap-3">
           {/* Month Selector */}
           <div className="relative flex items-center">
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+            <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute left-3 pointer-events-none" />
             <select
               value={selectedMonth}
               onChange={(e) => {

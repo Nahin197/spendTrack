@@ -199,7 +199,7 @@ export default function ReportsView({
 
         {/* Year Selector */}
         <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-slate-400" />
+          <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
@@ -525,7 +525,7 @@ export default function ReportsView({
                 type="date"
                 value={exportStartDate}
                 onChange={(e) => setExportStartDate(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36"
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36 dark:[color-scheme:dark]"
                 title="Start Date"
               />
               <span className="text-slate-400 text-xs shrink-0">to</span>
@@ -533,7 +533,7 @@ export default function ReportsView({
                 type="date"
                 value={exportEndDate}
                 onChange={(e) => setExportEndDate(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36"
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs focus:outline-none flex-1 sm:w-36 dark:[color-scheme:dark]"
                 title="End Date"
               />
             </div>

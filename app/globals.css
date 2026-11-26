@@ -10,11 +10,34 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  color-scheme: light;
 }
 
 .dark {
   --background: #090d16;
   --foreground: #f1f5f9;
+  color-scheme: dark;
+}
+
+/* Ensure native calendar and time picker indicators are crisp and high-contrast in dark mode */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.92) brightness(1.25);
+  opacity: 0.95;
+}
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator:hover,
+.dark input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  filter: invert(1) brightness(1.4);
+  opacity: 1;
 }
 
 body {
