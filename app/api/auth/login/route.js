@@ -56,8 +56,19 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error("Login error:", error);
+    const isDbError =
+      !process.env.DATABASE_URL ||
+      error?.message?.includes("DATABASE_URL") ||
+      error?.message?.includes("Can't reach database") ||
+      error?.code?.startsWith("P10") ||
+      error?.message?.includes("PrismaClientInitializationError");
+    
+    const errorMsg = isDbError
+      ? "Cannot connect to database. Please make sure DATABASE_URL is added to Vercel Environment Variables and redeploy."
+      : "An unexpected error occurred during login.";
+
     return NextResponse.json(
-      { error: "An unexpected error occurred during login." },
+      { error: errorMsg },
       { status: 500 }
     );
   }
