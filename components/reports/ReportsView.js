@@ -70,8 +70,8 @@ export default function ReportsView({
   const [activeTab, setActiveTab] = useState("daily-graphs"); // "daily-graphs", "monthly-trend", "category-breakdown"
   const [chartView, setChartView] = useState("area"); // "area", "bar"
 
-  const categories = propCategories.length > 0 ? propCategories : DEFAULT_CATEGORIES;
-  const transactions = propTransactions.length > 0 ? propTransactions : INITIAL_SPENDS;
+  const categories = propCategories && propCategories.length > 0 ? propCategories : DEFAULT_CATEGORIES;
+  const transactions = Array.isArray(propTransactions) ? propTransactions : INITIAL_SPENDS;
 
   // Monthly 12-month data (for selectedYear)
   const monthlyData = useMemo(() => {

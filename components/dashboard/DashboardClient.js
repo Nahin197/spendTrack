@@ -30,9 +30,9 @@ export default function DashboardClient() {
   const [isEditCategoryModalOpen, setIsEditCategoryModalOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("2026-11");
 
-  // State initialized with prototype SpendTrack data
+  // State initialized: empty for authenticated users, prototype spends only for demo/guest
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
-  const [transactions, setTransactions] = useState(INITIAL_SPENDS);
+  const [transactions, setTransactions] = useState(() => (user?.email === "demo@spendtrack.io" ? INITIAL_SPENDS : []));
   const [loadingData, setLoadingData] = useState(false);
   const [toast, setToast] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null, title: "" });
@@ -65,7 +65,7 @@ export default function DashboardClient() {
           // Merge any custom category allocations
           setCategories(data.categories);
         }
-        if (data.transactions && data.transactions.length > 0) {
+        if (Array.isArray(data.transactions)) {
           setTransactions(
             data.transactions.map((t) => ({
               ...t,
@@ -83,6 +83,9 @@ export default function DashboardClient() {
 
   useEffect(() => {
     if (user) {
+      if (user.email !== "demo@spendtrack.io") {
+        setTransactions([]);
+      }
       loadDashboardData();
     }
   }, [user, selectedMonth, loadDashboardData]);

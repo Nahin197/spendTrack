@@ -63,7 +63,7 @@ export default function TransactionsView({
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null, title: "" });
 
   useEffect(() => {
-    if (initialTransactions.length > 0) {
+    if (Array.isArray(initialTransactions)) {
       setTransactions(initialTransactions);
     }
   }, [initialTransactions]);
