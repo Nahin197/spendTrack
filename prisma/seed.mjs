@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -14,9 +15,33 @@ const DEFAULT_CATEGORIES = [
   { name: "Other Spends", type: "EXPENSE", icon: "MoreHorizontal", color: "#64748B", allocatedAmount: null, description: "Miscellaneous daily expenses" },
 ];
 
-async function main() {
-  console.log("Seeding SpendTrack default categories...");
+const SAMPLE_SPENDS = [
+  { title: "Morning Metro Card Recharge", amount: 500, categoryName: "Transport", date: "2026-11-26", paymentMethod: "bKash", note: "Monthly metro balance top-up" },
+  { title: "Afternoon Coffee & Snacks", amount: 180, categoryName: "Pocket Money", date: "2026-11-26", paymentMethod: "Cash", note: "Tea and samosa break" },
+  { title: "Daily Office Lunch", amount: 220, categoryName: "Food & Dining", date: "2026-11-25", paymentMethod: "Cash", note: "Lunch with colleagues" },
+  { title: "Rickshaw Fare to Market", amount: 80, categoryName: "Transport", date: "2026-11-25", paymentMethod: "Cash", note: "Short commute" },
+  { title: "Evening Street Food & Treats", amount: 150, categoryName: "Pocket Money", date: "2026-11-25", paymentMethod: "bKash", note: "Fuchka and cha with friends" },
+  { title: "Weekly Fresh Groceries & Fruits", amount: 1250, categoryName: "Food & Dining", date: "2026-11-24", paymentMethod: "Card", note: "Vegetables, eggs, chicken, and milk" },
+  { title: "Mobile Phone Bill Top-Up", amount: 300, categoryName: "Utilities & Bills", date: "2026-11-24", paymentMethod: "Nagad", note: "Monthly data package" },
+  { title: "Weekend Cinema Tickets", amount: 700, categoryName: "Entertainment", date: "2026-11-22", paymentMethod: "Card", note: "Blockbuster movie ticket + popcorn" },
+  { title: "Bus Pass & Local Transport", amount: 120, categoryName: "Transport", date: "2026-11-22", paymentMethod: "Cash", note: "City transit" },
+  { title: "Casual T-Shirt from Local Store", amount: 650, categoryName: "Shopping", date: "2026-11-21", paymentMethod: "bKash", note: "Cotton polo shirt" },
+  { title: "Pocket Money Withdrawal", amount: 400, categoryName: "Pocket Money", date: "2026-11-20", paymentMethod: "Cash", note: "Loose cash for daily pocket expenses" },
+  { title: "Internet Fiber Monthly Bill", amount: 1200, categoryName: "Utilities & Bills", date: "2026-11-18", paymentMethod: "bKash", note: "50 Mbps broadband connection" },
+  { title: "Books & Technical Guides", amount: 850, categoryName: "Education & Learning", date: "2026-11-15", paymentMethod: "Card", note: "Web architecture books" },
+  { title: "Monthly Metro Travel Pass", amount: 1200, categoryName: "Transport", date: "2026-11-14", paymentMethod: "bKash", note: "Unlimited 30-day card" },
+  { title: "Dinner with Family at Restaurant", amount: 2450, categoryName: "Food & Dining", date: "2026-11-12", paymentMethod: "Card", note: "Weekend family treat" },
+  { title: "Winter Jacket & Sneakers", amount: 3200, categoryName: "Shopping", date: "2026-11-10", paymentMethod: "Card", note: "Winter seasonal shopping" },
+  { title: "Pharmacy & Essential Vitamins", amount: 620, categoryName: "Health & Personal Care", date: "2026-11-08", paymentMethod: "Cash", note: "Multivitamins and first aid" },
+  { title: "Uber Ride from Airport", amount: 450, categoryName: "Transport", date: "2026-11-05", paymentMethod: "bKash", note: "Ride home" },
+  { title: "First Week Market Run", amount: 1800, categoryName: "Food & Dining", date: "2026-11-02", paymentMethod: "Cash", note: "Monthly staples and rice" },
+  { title: "Morning Breakfast & Coffee", amount: 160, categoryName: "Pocket Money", date: "2026-11-01", paymentMethod: "Cash", note: "Bakery snack and coffee" },
+];
 
+async function main() {
+  console.log("Seeding SpendTrack default categories into Neon PostgreSQL...");
+
+  const catMap = {};
   for (const cat of DEFAULT_CATEGORIES) {
     const existing = await prisma.category.findFirst({
       where: {
@@ -26,7 +51,7 @@ async function main() {
     });
 
     if (!existing) {
-      await prisma.category.create({
+      const created = await prisma.category.create({
         data: {
           name: cat.name,
           type: cat.type,
@@ -37,9 +62,10 @@ async function main() {
           userId: null,
         },
       });
-      console.log(`Created default spend category: ${cat.name}`);
+      catMap[cat.name] = created.id;
+      console.log(`✓ Created category: ${cat.name}`);
     } else {
-      await prisma.category.update({
+      const updated = await prisma.category.update({
         where: { id: existing.id },
         data: {
           icon: cat.icon,
@@ -48,11 +74,62 @@ async function main() {
           description: cat.description,
         },
       });
-      console.log(`Updated default spend category: ${cat.name}`);
+      catMap[cat.name] = updated.id;
+      console.log(`✓ Updated category: ${cat.name}`);
     }
   }
 
-  console.log("SpendTrack default categories seeded successfully!");
+  // Seed Demo User
+  console.log("\nSeeding demo user into Neon PostgreSQL...");
+  const demoEmail = "demo@spendtrack.io";
+  let demoUser = await prisma.user.findUnique({
+    where: { email: demoEmail },
+  });
+
+  if (!demoUser) {
+    const passwordHash = await bcrypt.hash("password123", 12);
+    demoUser = await prisma.user.create({
+      data: {
+        name: "Demo User",
+        email: demoEmail,
+        passwordHash,
+      },
+    });
+    console.log(`✓ Created demo user: ${demoEmail} (Password: password123)`);
+  } else {
+    console.log(`✓ Demo user exists: ${demoEmail}`);
+  }
+
+  // Seed Sample Spends for Demo User
+  console.log("\nSeeding sample daily spends for demo user...");
+  const existingSpendsCount = await prisma.transaction.count({
+    where: { userId: demoUser.id },
+  });
+
+  if (existingSpendsCount === 0) {
+    for (const sp of SAMPLE_SPENDS) {
+      const categoryId = catMap[sp.categoryName];
+      if (categoryId) {
+        await prisma.transaction.create({
+          data: {
+            userId: demoUser.id,
+            categoryId,
+            title: sp.title,
+            amount: sp.amount,
+            type: "EXPENSE",
+            date: new Date(`${sp.date}T12:00:00.000Z`),
+            paymentMethod: sp.paymentMethod,
+            note: sp.note,
+          },
+        });
+      }
+    }
+    console.log(`✓ Seeded ${SAMPLE_SPENDS.length} sample daily spends for ${demoEmail}!`);
+  } else {
+    console.log(`✓ Demo user already has ${existingSpendsCount} spends recorded.`);
+  }
+
+  console.log("\nAll SpendTrack database seeding completed successfully!");
 }
 
 main()
