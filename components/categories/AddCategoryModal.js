@@ -77,43 +77,50 @@ export default function AddCategoryModal({
     }
 
     const isEdit = Boolean(categoryToEdit);
-    const optimisticCat = {
-      id: categoryToEdit ? categoryToEdit.id : "temp-" + Date.now(),
-      name: name.trim(),
-      allocatedAmount: parsedAllocation,
-      color,
-      icon,
-      description: description.trim() || undefined,
-      isCustom: true,
-    };
-
     setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 350));
 
-    onCategorySaved(optimisticCat, isEdit);
-    onClose();
-    setLoading(false);
-
-    // Background persistence to API
     try {
       const url = categoryToEdit
         ? `/api/categories/${categoryToEdit.id}`
         : "/api/categories";
       const method = categoryToEdit ? "PUT" : "POST";
 
-      fetch(url, {
+      const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: optimisticCat.name,
+          name: name.trim(),
           allocatedAmount: parsedAllocation,
           color,
           icon,
-          description: optimisticCat.description,
+          description: description.trim() || undefined,
         }),
-      }).catch((err) => console.error("Category save error:", err));
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to save category. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      const savedCat = data.category || {
+        id: categoryToEdit ? categoryToEdit.id : "cat-" + Date.now(),
+        name: name.trim(),
+        allocatedAmount: parsedAllocation,
+        color,
+        icon,
+        description: description.trim() || undefined,
+        isCustom: true,
+      };
+
+      onCategorySaved(savedCat, isEdit);
+      onClose();
     } catch (e) {
-      console.error(e);
+      console.error("Save category error:", e);
+      setError("Network error saving category. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 

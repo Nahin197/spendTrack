@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Menu, Sun, Moon, Plus, Calendar, Bell } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { useTheme } from "@/context/ThemeContext";
@@ -15,12 +15,17 @@ export default function Header({
   const { theme, toggleTheme, mounted } = useTheme();
   const { user } = useAuth();
 
-  const months = [
-    { value: "2026-11", label: "November 2026" },
-    { value: "2026-10", label: "October 2026" },
-    { value: "2026-09", label: "September 2026" },
-    { value: "2026-08", label: "August 2026" },
-  ];
+  const months = useMemo(() => {
+    const list = [];
+    const date = new Date();
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(date.getFullYear(), date.getMonth() - i, 1);
+      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const lbl = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      list.push({ value: val, label: lbl });
+    }
+    return list;
+  }, []);
 
   return (
     <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-8 py-3.5 sm:py-4">

@@ -20,7 +20,13 @@ export default function AddTransactionModal({
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [date, setDate] = useState("2026-11-26");
+  const [date, setDate] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  });
   const [time, setTime] = useState(() => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -65,47 +71,58 @@ export default function AddTransactionModal({
       ? new Date(`${date}T${time}:00`).toISOString()
       : new Date(`${date}T12:00:00`).toISOString();
 
-    const optimisticTx = {
-      id: "spend-" + Date.now(),
+    const payload = {
       title: title.trim(),
       amount: parsedAmount,
       categoryId,
       categoryName: matchedCat?.name || "Other",
-      categoryColor: matchedCat?.color || "#94A3B8",
-      categoryIcon: matchedCat?.icon || "Coins",
-      category: matchedCat,
       date: isoDateTime,
       paymentMethod,
       note: note.trim() || undefined,
     };
 
-    await new Promise((resolve) => setTimeout(resolve, 350));
-
-    onAddTransaction(optimisticTx);
-    onClose();
-    setLoading(false);
-
-    // Reset form
-    setTitle("");
-    setAmount("");
-    setNote("");
-
-    // Background persistence to API
     try {
-      fetch("/api/transactions", {
+      const res = await fetch("/api/transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: optimisticTx.title,
-          amount: optimisticTx.amount,
-          categoryId: optimisticTx.categoryId,
-          date: optimisticTx.date,
-          paymentMethod: optimisticTx.paymentMethod,
-          note: optimisticTx.note,
-        }),
-      }).catch((err) => console.error("Error saving spend to API:", err));
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setErrors((prev) => ({ ...prev, submit: data.error || "Failed to save spend record." }));
+        setLoading(false);
+        return;
+      }
+
+      const savedTx = {
+        ...data.transaction,
+        categoryName: data.transaction?.category?.name || matchedCat?.name || "Other",
+        categoryColor: data.transaction?.category?.color || matchedCat?.color || "#94A3B8",
+        categoryIcon: data.transaction?.category?.icon || matchedCat?.icon || "Coins",
+      };
+
+      onAddTransaction(savedTx);
+      onClose();
+
+      // Reset form
+      setTitle("");
+      setAmount("");
+      setNote("");
     } catch (err) {
-      console.error(err);
+      console.error("Save spend error:", err);
+      // Resilient fallback in case of temporary offline/network glitch
+      const optimisticTx = {
+        id: "spend-" + Date.now(),
+        ...payload,
+        categoryColor: matchedCat?.color || "#94A3B8",
+        categoryIcon: matchedCat?.icon || "Coins",
+        category: matchedCat,
+      };
+      onAddTransaction(optimisticTx);
+      onClose();
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -118,6 +135,11 @@ export default function AddTransactionModal({
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {errors.submit && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-medium">
+            {errors.submit}
+          </div>
+        )}
         {/* Amount Input with Currency Symbol */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">

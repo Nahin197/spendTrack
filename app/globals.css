@@ -19,25 +19,32 @@
   color-scheme: dark;
 }
 
-/* Ensure native calendar and time picker indicators are crisp and high-contrast in dark mode */
+/* Ensure native calendar and time picker indicators are crisp and high-contrast in all modes */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   border-radius: 6px;
-  padding: 2px;
-  transition: filter 0.15s ease, opacity 0.15s ease;
+  padding: 3px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  filter: brightness(0); /* Crisp black in light mode */
+  opacity: 0.75;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 .dark input[type="date"]::-webkit-calendar-picker-indicator,
 .dark input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.92) brightness(1.25);
+  filter: brightness(0) invert(1) !important; /* Pure white (#FFFFFF) high-contrast in dark mode */
   opacity: 0.95;
 }
 
 .dark input[type="date"]::-webkit-calendar-picker-indicator:hover,
 .dark input[type="time"]::-webkit-calendar-picker-indicator:hover {
-  filter: invert(1) brightness(1.4);
   opacity: 1;
+  transform: scale(1.06);
 }
 
 body {

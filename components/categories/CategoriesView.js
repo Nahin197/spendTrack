@@ -45,6 +45,7 @@ export default function CategoriesView({
   initialCategories = [],
   transactions = [],
   onCategoryChange,
+  onCategorySaved,
   showToast,
   onOpenAddSpendWithCategory,
 }) {
@@ -142,9 +143,16 @@ export default function CategoriesView({
       );
       if (showToast) showToast(`Updated category "${savedCat.name}"!`, "success");
     } else {
-      setCategories((prev) => [...prev, savedCat]);
+      setCategories((prev) => {
+        const exists = prev.some((c) => c.id === savedCat.id);
+        if (exists) {
+          return prev.map((c) => (c.id === savedCat.id ? { ...c, ...savedCat } : c));
+        }
+        return [...prev, savedCat];
+      });
       if (showToast) showToast(`Added custom category "${savedCat.name}"!`, "success");
     }
+    if (onCategorySaved) onCategorySaved(savedCat, isEdit);
     if (onCategoryChange) onCategoryChange();
   };
 

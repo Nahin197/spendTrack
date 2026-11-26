@@ -33,10 +33,10 @@ export async function GET(req) {
         orderBy: { name: "asc" },
       }),
 
-      // 2. Recent Spends (top 15)
+      // 2. Recent Spends
       prisma.transaction.findMany({
         where: { userId: user.id },
-        take: 15,
+        take: 100,
         orderBy: { date: "desc" },
         include: {
           category: {
@@ -104,6 +104,7 @@ export async function GET(req) {
       dailyMap[dayNum] = (dailyMap[dayNum] || 0) + Number(sp.amount || 0);
     }
 
+    const shortMonth = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "short" });
     const dailyTrend = [];
     let cumulative = 0;
     for (let day = 1; day <= daysInMonth; day++) {
@@ -115,17 +116,18 @@ export async function GET(req) {
       dailyTrend.push({
         day,
         date: `${year}-${String(month).padStart(2, "0")}-${dayPadded}`,
-        label: `Nov ${day}`,
-        shortDate: `${day} Nov`,
+        label: `${shortMonth} ${day}`,
+        shortDate: `${day} ${shortMonth}`,
         amount: isFuture ? null : amt,
         cumulative: isFuture ? null : cumulative,
       });
     }
 
     // Today & Yesterday spends
+    const isCurrentMonth = now.getFullYear() === year && (now.getMonth() + 1) === month;
     const todayNum = now.getDate();
-    const todaySpend = dailyMap[todayNum] || 0;
-    const yesterdaySpend = dailyMap[todayNum - 1] || 0;
+    const todaySpend = isCurrentMonth ? (dailyMap[todayNum] || 0) : 0;
+    const yesterdaySpend = isCurrentMonth ? (dailyMap[todayNum - 1] || 0) : 0;
 
     // Peak day
     const recordedDays = dailyTrend.filter((d) => d.amount !== null && d.amount > 0);

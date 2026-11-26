@@ -28,7 +28,10 @@ export default function DashboardClient() {
   const [preselectedCategoryId, setPreselectedCategoryId] = useState(null);
   const [categoryToEdit, setCategoryToEdit] = useState(null);
   const [isEditCategoryModalOpen, setIsEditCategoryModalOpen] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState("2026-11");
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  });
 
   // State initialized: empty for authenticated users, prototype spends only for demo/guest
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -94,6 +97,7 @@ export default function DashboardClient() {
   const handleAddSpendSuccess = (newSpend) => {
     setTransactions((prev) => [newSpend, ...prev.filter((t) => t.id !== newSpend.id)]);
     showToast(`Logged spend "${newSpend.title}" successfully!`, "success");
+    loadDashboardData();
   };
 
   const handleOpenAddSpendWithCategory = (catId) => {
@@ -113,9 +117,16 @@ export default function DashboardClient() {
       );
       showToast(`Updated category "${savedCat.name}"!`, "success");
     } else {
-      setCategories((prev) => [...prev, savedCat]);
+      setCategories((prev) => {
+        const exists = prev.some((c) => c.id === savedCat.id || c.name?.toLowerCase() === savedCat.name?.toLowerCase());
+        if (exists) {
+          return prev.map((c) => (c.id === savedCat.id || c.name?.toLowerCase() === savedCat.name?.toLowerCase() ? { ...c, ...savedCat } : c));
+        }
+        return [...prev, savedCat];
+      });
       showToast(`Added custom category "${savedCat.name}"!`, "success");
     }
+    loadDashboardData();
   };
 
   if (authLoading) {
@@ -282,6 +293,7 @@ export default function DashboardClient() {
               initialCategories={categories}
               transactions={transactions}
               onCategoryChange={loadDashboardData}
+              onCategorySaved={handleCategorySaved}
               showToast={showToast}
               onOpenAddSpendWithCategory={handleOpenAddSpendWithCategory}
             />
