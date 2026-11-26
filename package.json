@@ -12,7 +12,8 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "node prisma/seed.mjs",
-    "test:api": "node tests/api-smoke.mjs",
+    "test": "node tests/spendtrack-full-test.mjs",
+    "test:api": "node tests/spendtrack-full-test.mjs",
     "test:e2e": "playwright test"
   },
   "prisma": {
