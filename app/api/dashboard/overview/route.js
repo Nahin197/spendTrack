@@ -148,7 +148,7 @@ export async function GET(req) {
     });
 
     const summary = {
-      totalSpendMonth,
+      totalSpendMonth: totalMonthSpend,
       todaySpend,
       yesterdaySpend,
       dailyAverageSpend,
@@ -167,7 +167,7 @@ export async function GET(req) {
       todaySpend,
       yesterdaySpend,
       dailyAverageSpend,
-      totalSpendMonth,
+      totalSpendMonth: totalMonthSpend,
     };
 
     return NextResponse.json({

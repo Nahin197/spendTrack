@@ -86,8 +86,7 @@ export default function RegisterPage() {
 
   const handleCurrencyContinue = () => {
     setCurrency(selectedCurrency);
-    router.push("/");
-    router.refresh();
+    window.location.href = "/";
   };
 
   return (

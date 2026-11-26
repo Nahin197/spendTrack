@@ -83,14 +83,11 @@ export default function CategoryAnalyticsModal({
     setMounted(true);
   }, []);
 
-  if (!category) return null;
-
-  const Icon = ICON_MAP[category.icon] || Folder;
-  const themeColor = category.color || "#10B981";
-  const catSpends = category.catSpends || [];
+  const catSpends = useMemo(() => category?.catSpends || [], [category]);
 
   // Generate daily spend breakdown for all active days of the current month
   const dailyData = useMemo(() => {
+    if (!category) return [];
     const list = [];
     const now = new Date();
     const y = now.getFullYear();
@@ -122,7 +119,12 @@ export default function CategoryAnalyticsModal({
       });
     }
     return list;
-  }, [catSpends]);
+  }, [category, catSpends]);
+
+  if (!category) return null;
+
+  const Icon = ICON_MAP[category.icon] || Folder;
+  const themeColor = category.color || "#10B981";
 
   // Find peak day in this category
   const activeDays = dailyData.filter((d) => d.amount > 0);

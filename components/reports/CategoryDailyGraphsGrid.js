@@ -76,17 +76,17 @@ export default function CategoryDailyGraphsGrid({
   const [chartType, setChartType] = useState("area"); // "area" | "bar"
   const [searchFilter, setSearchFilter] = useState("");
 
-  const [yearStr, monthStr] = selectedMonth.split("-");
-  const year = parseInt(yearStr, 10);
-  const month = parseInt(monthStr, 10);
-  const totalDays = new Date(year, month, 0).getDate();
-  const today = new Date();
-  const isCurrentMonth = today.getFullYear() === year && (today.getMonth() + 1) === month;
-  const currentDay = isCurrentMonth ? today.getDate() : totalDays;
-  const shortMonth = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "short" });
-
   // Compute daily spend history for each category
   const categoryGraphsData = useMemo(() => {
+    const [yearStr, monthStr] = selectedMonth.split("-");
+    const year = parseInt(yearStr, 10);
+    const month = parseInt(monthStr, 10);
+    const totalDays = new Date(year, month, 0).getDate();
+    const today = new Date();
+    const isCurrentMonth = today.getFullYear() === year && today.getMonth() + 1 === month;
+    const currentDay = isCurrentMonth ? today.getDate() : totalDays;
+    const shortMonth = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "short" });
+
     return categories.map((cat) => {
       const catSpends = transactions.filter(
         (t) => t.categoryId === cat.id || t.categoryName === cat.name
@@ -149,7 +149,7 @@ export default function CategoryDailyGraphsGrid({
         spendsCount: catSpends.length,
       };
     });
-  }, [categories, transactions, selectedMonth, daysInMonth]);
+  }, [categories, transactions, selectedMonth]);
 
   const filteredGraphs = useMemo(() => {
     if (!searchFilter.trim()) return categoryGraphsData;

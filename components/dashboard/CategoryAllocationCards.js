@@ -51,6 +51,7 @@ export default function CategoryAllocationCards({
       const hasAllocation = allocated !== null;
       const remaining = hasAllocation ? allocated - totalSpent : null;
       const percentUsed = hasAllocation && allocated > 0 ? Math.min(100, Math.round((totalSpent / allocated) * 100)) : null;
+      const isOver = hasAllocation && totalSpent > allocated;
       const today = new Date();
       const daysPassed = Math.max(1, today.getDate());
       const dailyAvg = totalSpent / daysPassed;
