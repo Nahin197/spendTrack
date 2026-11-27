@@ -13,7 +13,8 @@ export default function SummaryCards({
   const todaySpend = analytics?.todaySpend ?? 0;
   const yesterdaySpend = analytics?.yesterdaySpend ?? 0;
   const totalSpendMonth = analytics?.totalSpendMonth ?? spends.reduce((sum, s) => sum + Number(s.amount || 0), 0);
-  const dailyAverageSpend = analytics?.dailyAverageSpend ?? (totalSpendMonth / 26);
+  const daysPassedFallback = Math.max(1, new Date().getDate());
+  const dailyAverageSpend = analytics?.dailyAverageSpend ?? (totalSpendMonth / daysPassedFallback);
   const totalAllocated = analytics?.totalAllocated ?? 0;
   const remainingTotalAllocated = analytics?.remainingTotalAllocated ?? 0;
   const allocatedCount = analytics?.allocatedCategoriesCount ?? 0;

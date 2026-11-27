@@ -61,10 +61,16 @@ export async function GET(req) {
       };
     });
 
+    let activeDays = Math.max(1, new Date().getDate());
+    if (startDate && endDate) {
+      const diff = Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24)) + 1;
+      if (diff > 0) activeDays = diff;
+    }
+
     const categoriesWithPercent = items.map((item) => ({
       ...item,
       percentage: grandTotal > 0 ? Number(((item.totalAmount / grandTotal) * 100).toFixed(1)) : 0,
-      dailyAverage: Number((item.totalAmount / 26).toFixed(2)),
+      dailyAverage: Number((item.totalAmount / activeDays).toFixed(2)),
     }));
 
     categoriesWithPercent.sort((a, b) => b.totalAmount - a.totalAmount);

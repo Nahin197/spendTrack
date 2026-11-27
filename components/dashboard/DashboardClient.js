@@ -342,12 +342,17 @@ export default function DashboardClient() {
             <CategoryGraphsView
               categories={categories}
               transactions={transactions}
+              selectedMonth={selectedMonth}
               onOpenAddSpendWithCategory={handleOpenAddSpendWithCategory}
             />
           )}
 
           {activeTab === "reports" && (
-            <ReportsView categories={categories} transactions={transactions} />
+            <ReportsView
+              categories={categories}
+              transactions={transactions}
+              selectedMonth={selectedMonth}
+            />
           )}
 
           {activeTab === "settings" && <SettingsView showToast={showToast} />}

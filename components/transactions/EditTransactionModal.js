@@ -6,6 +6,7 @@ import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PAYMENT_METHODS } from "@/lib/mock-data";
+import { toLocalDateString } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
 
 export default function EditTransactionModal({
@@ -39,11 +40,11 @@ export default function EditTransactionModal({
           const mm = String(d.getMinutes()).padStart(2, "0");
           setTime(`${hh}:${mm}`);
         } else {
-          setDate("2026-11-26");
+          setDate(toLocalDateString(new Date()));
           setTime("");
         }
       } else {
-        setDate("2026-11-26");
+        setDate(toLocalDateString(new Date()));
         setTime("");
       }
       setPaymentMethod(transaction.paymentMethod || "Cash");

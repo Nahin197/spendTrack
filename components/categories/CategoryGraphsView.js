@@ -58,8 +58,14 @@ const ICON_MAP = {
 export default function CategoryGraphsView({
   categories = [],
   transactions = [],
+  selectedMonth,
   onOpenAddSpendWithCategory,
 }) {
+  const effectiveMonth = useMemo(() => {
+    if (selectedMonth) return selectedMonth;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }, [selectedMonth]);
   const [viewMode, setViewMode] = useState("all-grid"); // "all-grid" or "single-focus"
   const [selectedCatId, setSelectedCatId] = useState(categories[0]?.id || "cat-pocket-money");
   const [chartType, setChartType] = useState("area");
@@ -203,7 +209,7 @@ export default function CategoryGraphsView({
         <CategoryDailyGraphsGrid
           categories={categories}
           transactions={transactions}
-          selectedMonth="2026-11"
+          selectedMonth={effectiveMonth}
         />
       )}
 

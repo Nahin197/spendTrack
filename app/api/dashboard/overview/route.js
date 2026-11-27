@@ -23,7 +23,6 @@ export async function GET(req) {
       categoriesRaw,
       recentTxRaw,
       allSpendsThisMonth,
-      categoryExpenses,
     ] = await Promise.all([
       // 1. Categories
       prisma.category.findMany({
@@ -45,7 +44,7 @@ export async function GET(req) {
         },
       }),
 
-      // 3. All spends in selected month for daily trend computation
+      // 3. All spends in selected month for daily trend & category breakdown computation
       prisma.transaction.findMany({
         where: {
           userId: user.id,
@@ -57,16 +56,6 @@ export async function GET(req) {
           date: true,
           categoryId: true,
         },
-      }),
-
-      // 4. Category breakdown
-      prisma.transaction.groupBy({
-        by: ["categoryId"],
-        where: {
-          userId: user.id,
-          date: { gte: startOfMonth, lte: endOfMonth },
-        },
-        _sum: { amount: true },
       }),
     ]);
 
@@ -134,12 +123,16 @@ export async function GET(req) {
     recordedDays.sort((a, b) => b.amount - a.amount);
     const peakDay = recordedDays.length > 0 ? recordedDays[0] : null;
 
-    // Category Breakdown
-    const categoryBreakdown = categoryExpenses.map((item) => {
-      const val = Number(item._sum.amount || 0);
-      const cat = categoryMap[item.categoryId] || { name: "Other", color: "#94A3B8" };
+    // Category Breakdown (computed in memory from allSpendsThisMonth to save a DB roundtrip)
+    const categoryTotalsMap = {};
+    for (const sp of allSpendsThisMonth) {
+      categoryTotalsMap[sp.categoryId] = (categoryTotalsMap[sp.categoryId] || 0) + Number(sp.amount || 0);
+    }
+
+    const categoryBreakdown = Object.entries(categoryTotalsMap).map(([catId, val]) => {
+      const cat = categoryMap[catId] || { name: "Other", color: "#94A3B8" };
       return {
-        categoryId: item.categoryId,
+        categoryId: catId,
         name: cat.name,
         color: cat.color || "#94A3B8",
         value: val,

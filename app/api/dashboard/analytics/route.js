@@ -65,37 +65,43 @@ export async function GET(req) {
     }));
     categoryBreakdownWithPercent.sort((a, b) => b.value - a.value);
 
-    // 2. Rolling 12-month Spending Trend
+    // 2. Rolling 12-month Spending Trend (Single indexed query instead of 12 N+1 queries)
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const firstWindowDate = new Date(year, month - 1 - 11, 1);
+    const rangeStart = new Date(Date.UTC(firstWindowDate.getFullYear(), firstWindowDate.getMonth(), 1));
+    const rangeEnd = endOfMonth;
+
+    const yearlySpends = await prisma.transaction.findMany({
+      where: {
+        userId: user.id,
+        date: { gte: rangeStart, lte: rangeEnd },
+      },
+      select: { amount: true, date: true },
+    });
+
     const monthOffsets = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+    const bucketMap = {};
+    for (const sp of yearlySpends) {
+      const d = new Date(sp.date);
+      const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+      if (!bucketMap[key]) bucketMap[key] = { spend: 0, count: 0 };
+      bucketMap[key].spend += Number(sp.amount || 0);
+      bucketMap[key].count += 1;
+    }
 
-    const monthlyTrend = await Promise.all(
-      monthOffsets.map(async (i) => {
-        const targetDate = new Date(year, month - 1 - i, 1);
-        const m = targetDate.getMonth();
-        const y = targetDate.getFullYear();
-        const mStart = new Date(Date.UTC(y, m, 1));
-        const mEnd = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999));
+    const monthlyTrend = monthOffsets.map((i) => {
+      const targetDate = new Date(year, month - 1 - i, 1);
+      const m = targetDate.getMonth();
+      const y = targetDate.getFullYear();
+      const bucket = bucketMap[`${y}-${m}`] || { spend: 0, count: 0 };
 
-        const spendAgg = await prisma.transaction.aggregate({
-          where: {
-            userId: user.id,
-            date: { gte: mStart, lte: mEnd },
-          },
-          _sum: { amount: true },
-          _count: { _all: true },
-        });
-
-        const spendVal = Number(spendAgg._sum.amount || 0);
-
-        return {
-          month: monthNames[m],
-          year: y,
-          spend: spendVal,
-          count: spendAgg._count?._all || 0,
-        };
-      })
-    );
+      return {
+        month: monthNames[m],
+        year: y,
+        spend: bucket.spend,
+        count: bucket.count,
+      };
+    });
 
     return NextResponse.json({
       period: { month, year },

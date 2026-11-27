@@ -38,9 +38,9 @@ export default function AddTransactionModal({
   const { currencySymbol } = useCurrency();
 
   useEffect(() => {
-    if (defaultCategoryId) {
+    if (defaultCategoryId && categories.some((c) => c.id === defaultCategoryId)) {
       setCategoryId(defaultCategoryId);
-    } else if (categories.length > 0 && !categoryId) {
+    } else if (categories.length > 0 && (!categoryId || !categories.some((c) => c.id === categoryId))) {
       setCategoryId(categories[0].id);
     }
   }, [defaultCategoryId, categories, categoryId]);

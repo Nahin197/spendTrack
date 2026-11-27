@@ -132,17 +132,14 @@ async function runTestSuite() {
   const BASE_URL = process.env.TEST_URL || "http://localhost:3000";
 
   try {
-    const healthCheck = await fetch(`${BASE_URL}/api/categories`);
+    const healthCheck = await fetch(`${BASE_URL}/api/auth/session`);
     if (healthCheck.ok) {
       console.log(`Local dev server detected at ${BASE_URL}. Testing HTTP routes:`);
 
-      // 5.1 Test Categories API
-      const catRes = await fetch(`${BASE_URL}/api/categories`);
-      const catJson = await catRes.json();
-      testAssert(catRes.status === 200, "GET /api/categories returned 200 OK");
-      testAssert(Array.isArray(catJson.categories), "GET /api/categories returned categories list");
+      // 5.1 Test Unauthenticated protection + Login API
+      const unauthCatRes = await fetch(`${BASE_URL}/api/categories`);
+      testAssert(unauthCatRes.status === 401, "Unauthenticated GET /api/categories rejected with 401");
 
-      // 5.2 Test Login API
       const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -160,6 +157,13 @@ async function runTestSuite() {
       const cookieHeader = setCookie ? setCookie.split(";")[0] : "";
 
       if (cookieHeader) {
+        // 5.2 Test Authenticated Categories API
+        const catRes = await fetch(`${BASE_URL}/api/categories`, {
+          headers: { Cookie: cookieHeader },
+        });
+        const catJson = await catRes.json();
+        testAssert(catRes.status === 200, "GET /api/categories returned 200 OK");
+        testAssert(Array.isArray(catJson.categories), "GET /api/categories returned categories list");
         // 5.3 Test Session verification API
         const sessionRes = await fetch(`${BASE_URL}/api/auth/session`, {
           headers: { Cookie: cookieHeader },

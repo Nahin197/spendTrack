@@ -64,8 +64,14 @@ const CustomTooltip = ({ active, payload, label }) => {
 export default function ReportsView({
   categories: propCategories = [],
   transactions: propTransactions = [],
+  selectedMonth,
 }) {
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  const effectiveMonth = useMemo(() => {
+    if (selectedMonth) return selectedMonth;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }, [selectedMonth]);
   const { currencySymbol } = useCurrency();
   const [activeTab, setActiveTab] = useState("daily-graphs"); // "daily-graphs", "monthly-trend", "category-breakdown"
   const [chartView, setChartView] = useState("area"); // "area", "bar"
@@ -332,7 +338,7 @@ export default function ReportsView({
         <CategoryDailyGraphsGrid
           categories={categories}
           transactions={transactions}
-          selectedMonth="2026-11"
+          selectedMonth={effectiveMonth}
         />
       )}
 
